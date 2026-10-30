@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #07111f;
+  --color-ink-900: #0c1828;
+  --color-ink-800: #142338;
+  --color-ink-700: #263a54;
+  --color-fog-50: #f7f9fc;
+  --color-fog-100: #eef2f7;
+  --color-fog-200: #dfe6ef;
+  --color-mint-400: #37d7a1;
+  --color-mint-500: #1fbd89;
+  --color-mint-600: #15966d;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+
+:root {
+  color: #142338;
+  background: #f7f9fc;
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: #07111f;
+  background: #a7f3d0;
+}
+
+.soft-grid {
+  background-image:
+    linear-gradient(rgba(20, 35, 56, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 35, 56, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.scrollbar-subtle {
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-width: thin;
+}
+
+@keyframes pulse-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.thinking-dot {
+  animation: pulse-dot 1.2s infinite ease-in-out;
+}

@@ -1,0 +1,63 @@
+[
+  {
+    "id": "single_company",
+    "category": "single_company_analysis",
+    "question": "Analyze Airbus 2025 revenue, net income attributable to owners, and net margin using validated data.",
+    "required_items": ["airbus:2025:revenue", "airbus:2025:net_income", "airbus:2025:net_margin"],
+    "baseline": [{"name": "analyze_financials", "arguments": {"company_ids": ["airbus"], "fiscal_years": [2025], "metrics": ["revenue", "net_income", "net_margin"], "accounting_basis": "ifrs", "consolidation_scope": "consolidated"}}],
+    "specialized": [
+      {"name": "get_validated_measures", "arguments": {"company_id": "airbus", "fiscal_years": [2025], "concepts": ["revenue", "net_income"]}},
+      {"name": "calculate_financial_ratio", "arguments": {"company_id": "airbus", "fiscal_year": 2025, "metric_name": "net_margin"}}
+    ]
+  },
+  {
+    "id": "multi_company",
+    "category": "multi_company_comparison",
+    "question": "Compare Airbus and Safran 2025 revenue and net margin. State whether the figures are comparable and cite the validated sources.",
+    "required_items": ["airbus:2025:revenue", "airbus:2025:net_margin", "safran:2025:revenue", "safran:2025:net_margin"],
+    "required_comparisons": ["2025:revenue", "2025:net_margin"],
+    "baseline": [{"name": "analyze_financials", "arguments": {"company_ids": ["airbus", "safran"], "fiscal_years": [2025], "metrics": ["revenue", "net_margin"], "accounting_basis": "ifrs", "consolidation_scope": "consolidated"}}],
+    "specialized": [
+      {"name": "get_validated_measures", "arguments": {"company_id": "airbus", "fiscal_years": [2025], "concepts": ["revenue"]}},
+      {"name": "calculate_financial_ratio", "arguments": {"company_id": "airbus", "fiscal_year": 2025, "metric_name": "net_margin"}},
+      {"name": "get_validated_measures", "arguments": {"company_id": "safran", "fiscal_years": [2025], "concepts": ["revenue"]}},
+      {"name": "calculate_financial_ratio", "arguments": {"company_id": "safran", "fiscal_year": 2025, "metric_name": "net_margin"}}
+    ]
+  },
+  {
+    "id": "multi_year",
+    "category": "multi_year_comparison",
+    "question": "Compare Airbus revenue in 2024 and 2025 and give the validated 2025 revenue growth rate.",
+    "required_items": ["airbus:2024:revenue", "airbus:2025:revenue", "airbus:2025:revenue_growth"],
+    "baseline": [{"name": "analyze_financials", "arguments": {"company_ids": ["airbus"], "fiscal_years": [2024, 2025], "metrics": ["revenue", "revenue_growth"], "accounting_basis": "ifrs", "consolidation_scope": "consolidated"}}],
+    "specialized": [
+      {"name": "get_validated_measures", "arguments": {"company_id": "airbus", "fiscal_years": [2024, 2025], "concepts": ["revenue"]}},
+      {"name": "calculate_financial_ratio", "arguments": {"company_id": "airbus", "fiscal_year": 2025, "metric_name": "revenue_growth"}}
+    ]
+  },
+  {
+    "id": "individual_ratio",
+    "category": "individual_ratio",
+    "question": "What is Airbus's validated IFRS consolidated operating margin for 2025? Give the formula and sources.",
+    "required_items": ["airbus:2025:operating_margin"],
+    "baseline": [{"name": "analyze_financials", "arguments": {"company_ids": ["airbus"], "fiscal_years": [2025], "metrics": ["operating_margin"], "accounting_basis": "ifrs", "consolidation_scope": "consolidated"}}],
+    "specialized": [{"name": "calculate_financial_ratio", "arguments": {"company_id": "airbus", "fiscal_year": 2025, "metric_name": "operating_margin"}}]
+  },
+  {
+    "id": "statement_exploration",
+    "category": "statement_exploration",
+    "question": "Inspect VINCI's 2025 consolidated income statement. Distinguish its Revenue row from Total revenue, with source pages.",
+    "required_items": [],
+    "required_statement_labels": ["Revenue (*)", "Total revenue"],
+    "baseline": [{"name": "explore_financial_statements", "arguments": {"company_id": "vinci", "reporting_year": 2025, "statement_type": "consolidated_income_statement"}}],
+    "specialized": [{"name": "explore_financial_statements", "arguments": {"company_id": "vinci", "reporting_year": 2025, "statement_type": "consolidated_income_statement"}}]
+  },
+  {
+    "id": "unverified_fact",
+    "category": "missing_or_unverified",
+    "question": "What is VINCI's validated IFRS consolidated total assets for 2025? If the cached fact is unverified, do not give a number.",
+    "required_items": ["vinci:2025:total_assets"],
+    "baseline": [{"name": "analyze_financials", "arguments": {"company_ids": ["vinci"], "fiscal_years": [2025], "metrics": ["total_assets"], "accounting_basis": "ifrs", "consolidation_scope": "consolidated"}}],
+    "specialized": [{"name": "get_validated_measures", "arguments": {"company_id": "vinci", "fiscal_years": [2025], "concepts": ["total_assets"]}}]
+  }
+]

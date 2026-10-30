@@ -1,0 +1,7 @@
+# Optional dependencies for the isolated offline LlamaIndex experiment.
+# Install into FinAgent's virtual environment; this file is intentionally
+# separate from the production backend requirements.
+llama-index-core==0.14.25
+llama-index-readers-file==0.6.0
+llama-index-embeddings-openai==0.7.0
+llama-index-llms-openai==0.7.8

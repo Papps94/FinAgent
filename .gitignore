@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+frontend/node_modules/
+frontend/dist/
+frontend/.tmp/
+data/state/
+data/reports/
+tmp/pdfs/
+experiments/llamaindex/storage/
