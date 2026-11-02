@@ -178,7 +178,7 @@ export function AnalysisPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+    <div className="analysis-workspace mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
       <PageHeader
         eyebrow="Financial intelligence"
         title="Financial analysis"

@@ -164,7 +164,7 @@ export function DocumentsPage({ documents, companies }: DocumentsPageProps) {
   };
 
   return (
-    <div className="min-h-screen px-4 py-8 sm:px-7 lg:px-10 lg:py-10 xl:px-12">
+    <div className="documents-workspace min-h-screen px-4 py-8 sm:px-7 lg:px-10 lg:py-10 xl:px-12">
       <div className="mx-auto max-w-[1440px]">
         <PageHeader
           eyebrow="Evidence library"

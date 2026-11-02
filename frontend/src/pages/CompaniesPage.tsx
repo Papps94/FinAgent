@@ -19,7 +19,7 @@ function coverageLabel(year: YearCoverage) {
 }
 
 export function CompaniesPage({ companies, loading, error, onRetry }: CompaniesPageProps) {
-  return <div className="min-h-screen px-4 py-8 sm:px-7 lg:px-10 lg:py-10 xl:px-12"><div className="mx-auto max-w-[1440px]">
+  return <div className="companies-workspace min-h-screen px-4 py-8 sm:px-7 lg:px-10 lg:py-10 xl:px-12"><div className="mx-auto max-w-[1440px]">
     <PageHeader eyebrow="Company universe" title="Companies" description="Profiles, indexed reports, and verified facts in one catalog. Coverage varies by company and fiscal year." />
     {loading && <div className="mt-8 grid gap-5 md:grid-cols-2">{[0, 1].map((item) => <div key={item} className="h-64 animate-pulse rounded-3xl bg-slate-200/60" />)}</div>}
     {error && !loading && <div className="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><p>{error}</p><button onClick={onRetry} className="mt-3 inline-flex items-center gap-2 font-semibold"><RefreshCw size={14} /> Retry</button></div>}

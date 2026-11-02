@@ -32,7 +32,7 @@ interface AssistantPageProps {
 const suggestions = [
   "What was Airbus revenue in 2025?",
   "Compare Airbus revenue in 2024 and 2025.",
-  "Calculate ROE if net income is 20 and equity is 100.",
+  "Compare Airbus and Safran profitability in 2025.",
 ];
 
 const effortLabels: Record<string, string> = {
@@ -67,7 +67,7 @@ function AssistantTurn({ turn }: { turn: ConversationTurn }) {
         <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-mint-600">
           <Bot size={17} />
         </div>
-        <div className={`min-w-0 flex-1 ${turn.reportJob ? "" : "xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-5"}`}>
+        <div className={`min-w-0 flex-1 ${turn.reportJob ? "" : "2xl:grid 2xl:grid-cols-[minmax(0,1fr)_320px] 2xl:items-start 2xl:gap-5"}`}>
           <div className="min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-4 py-5 shadow-[0_8px_32px_rgba(15,23,42,0.035)] sm:px-7 sm:py-6">
             {turn.modelUsed && <p className="mb-3 text-[11px] font-medium uppercase tracking-wide text-slate-400">
               Answered with {turn.modelUsed}{turn.reasoningEffortUsed ? ` · Reasoning: ${effortLabels[turn.reasoningEffortUsed] ?? turn.reasoningEffortUsed}` : ""}
@@ -76,7 +76,7 @@ function AssistantTurn({ turn }: { turn: ConversationTurn }) {
               ? <ChatReportCard initialJob={turn.reportJob} />
               : <MarkdownAnswer answer={turn.answer} turnId={turn.id} sources={turn.sources} onCitationClick={handleCitationClick} />}
           </div>
-          <aside className={`mt-3 min-w-0 space-y-3 ${turn.reportJob ? "" : "xl:mt-0"}`} aria-label="Answer evidence and execution">
+          <aside className={`mt-3 min-w-0 space-y-3 ${turn.reportJob ? "" : "2xl:mt-0"}`} aria-label="Answer evidence and execution">
             {turn.sources.length > 0 ? (
               <SourcesPanel
                 sources={turn.sources}
@@ -355,7 +355,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
   const activeModel = modelCatalog?.models.find((item) => item.id === selectedModel);
 
   return (
-    <div className="flex min-h-screen flex-col bg-fog-50">
+    <div className="assistant-workspace flex min-h-screen flex-col bg-fog-50">
       <header className="relative z-20 border-b border-slate-200/80 bg-white px-4 py-4 sm:px-7 lg:px-10 xl:px-12">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-3">
@@ -539,7 +539,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
       </div>
 
       <div className="sticky bottom-0 border-t border-slate-200/80 bg-white/90 px-4 py-4 backdrop-blur-xl sm:px-7 lg:px-10 xl:px-12">
-        <form onSubmit={handleSubmit} className="mx-auto max-w-[1520px] xl:pr-[364px]">
+        <form onSubmit={handleSubmit} className="mx-auto max-w-[1520px] 2xl:pr-[364px]">
           <div className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white p-2 shadow-[0_12px_40px_rgba(15,23,42,0.09)] transition focus-within:border-mint-500 focus-within:ring-4 focus-within:ring-emerald-100">
             <textarea
               ref={textareaRef}

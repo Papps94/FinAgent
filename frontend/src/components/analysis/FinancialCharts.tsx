@@ -24,7 +24,7 @@ interface FinancialChartsProps {
   comparisons: AnalysisComparison[];
 }
 
-const colors = ["#15966d", "#526b91", "#9b6bd3", "#e3973e"];
+const colors = ["#117c82", "#5b70bd", "#ad6c41", "#69598e"];
 
 function MetricTabs({
   value,
@@ -180,7 +180,7 @@ export function FinancialCharts({
               <XAxis dataKey="company" stroke="#94a3b8" tickLine={false} axisLine={false} />
               <YAxis stroke="#94a3b8" tickLine={false} axisLine={false} width={58} />
               <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#dfe6ef" }} />
-              <Bar dataKey="value" name={metricLabels[comparisonMetric]} fill="#15966d" radius={[8, 8, 0, 0]} />
+              <Bar dataKey="value" name={metricLabels[comparisonMetric]} fill={colors[0]} radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         ) : (

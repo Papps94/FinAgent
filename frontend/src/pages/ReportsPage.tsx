@@ -134,7 +134,7 @@ export function ReportsPage() {
   const valid = selectedYears.length > 0 && (reportType === "single_company"
     ? selectedCompanies.length === 1 : selectedCompanies.length >= 2);
 
-  return <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-10">
+  return <div className="reports-workspace mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-10">
     <PageHeader eyebrow="Research deliverables" title="Financial Reports"
       description="Generate a polished PDF from validated financial knowledge, deterministic ratios, and traceable source evidence." />
 

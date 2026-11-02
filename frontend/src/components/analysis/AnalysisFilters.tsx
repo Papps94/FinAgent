@@ -39,7 +39,7 @@ export function AnalysisFilters({
     current.includes(item) ? current.filter((value) => value !== item) : [...current, item];
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_12px_40px_rgba(20,35,56,0.05)]">
+    <section className="analysis-scope rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_12px_40px_rgba(20,35,56,0.05)]">
       <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr_auto] xl:items-end">
         <fieldset>
           <legend className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">

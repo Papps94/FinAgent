@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 interface AppShellProps {
   children: ReactNode;
@@ -29,12 +29,12 @@ const navigation = [
 function Logo({ onLight = false }: { onLight?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="grid size-10 place-items-center rounded-xl bg-mint-400 text-ink-950 shadow-[0_8px_24px_rgba(55,215,161,0.24)]">
+      <div className="grid size-10 place-items-center rounded-xl bg-mint-400 text-ink-950 shadow-[0_0_0_4px_rgba(136,216,203,0.08)]">
         <Sparkles size={20} strokeWidth={2.4} />
       </div>
       <div>
         <p className={`text-[17px] font-semibold tracking-[-0.02em] ${onLight ? "text-ink-950" : "text-white"}`}>FinAgent</p>
-        <p className={`text-[10px] font-medium uppercase tracking-[0.2em] ${onLight ? "text-slate-400" : "text-slate-500"}`}>
+        <p className={`text-[10px] font-medium tracking-wide ${onLight ? "text-slate-500" : "text-slate-400"}`}>
           Intelligence
         </p>
       </div>
@@ -64,6 +64,8 @@ function StatusIndicator({ status }: { status: AppShellProps["backendStatus"] })
 
 export function AppShell({ children, backendStatus }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const currentPage = navigation.find((item) => item.path === location.pathname)?.label ?? "Research workspace";
 
   const sidebar = (
     <>
@@ -91,7 +93,7 @@ export function AppShell({ children, backendStatus }: AppShellProps) {
             className={({ isActive }) =>
               `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                 isActive
-                  ? "bg-white/10 text-white shadow-[inset_3px_0_0_#37d7a1]"
+                  ? "bg-mint-400/20 text-white shadow-[inset_3px_0_0_#88d8cb]"
                   : "text-slate-400 hover:bg-white/6 hover:text-slate-100"
               }`
             }
@@ -116,8 +118,8 @@ export function AppShell({ children, backendStatus }: AppShellProps) {
   );
 
   return (
-    <div className="min-h-screen bg-fog-50">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-ink-950 lg:flex">
+    <div className="signal-ledger min-h-screen bg-fog-50">
+      <aside className="workspace-rail fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-ink-950 lg:flex">
         {sidebar}
       </aside>
 
@@ -135,6 +137,10 @@ export function AppShell({ children, backendStatus }: AppShellProps) {
       )}
 
       <div className="lg:pl-64">
+        <div className="workspace-bar hidden lg:flex">
+          <span>Research workspace <span aria-hidden="true">/</span> <strong>{currentPage}</strong></span>
+          <StatusIndicator status={backendStatus} />
+        </div>
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-6 lg:hidden">
           <button
             className="rounded-xl border border-slate-200 p-2.5 text-ink-700"

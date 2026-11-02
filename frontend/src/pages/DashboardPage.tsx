@@ -97,7 +97,7 @@ export function DashboardPage({ companies, backendStatus, loading }: DashboardPa
     .map((year) => ({ company, year })));
   const names = Object.fromEntries(catalog.map((company) => [company.company_id, company.name]));
 
-  return <div className="min-h-screen bg-fog-50 px-4 py-8 sm:px-7 lg:px-10 lg:py-10 xl:px-12">
+  return <div className="dashboard-workspace min-h-screen bg-fog-50 px-4 py-8 sm:px-7 lg:px-10 lg:py-10 xl:px-12">
     <div className="mx-auto max-w-[1480px] space-y-8">
       <header className="flex flex-col gap-5 border-b border-slate-200 pb-7 lg:flex-row lg:items-end lg:justify-between">
         <div>
