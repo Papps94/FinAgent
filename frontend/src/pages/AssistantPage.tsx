@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Gauge,
+  PanelLeft,
   Pencil,
   Plus,
   ShieldCheck,
@@ -20,6 +21,7 @@ import { ChatReportCard } from "../components/ChatReportCard";
 import { MarkdownAnswer } from "../components/MarkdownAnswer";
 import { SourcesPanel } from "../components/SourcesPanel";
 import type { AnswerSource, ConversationDetail, ConversationSummary, ConversationTurn, ModelCatalog } from "../types";
+import "./remaining-pages-craft.css";
 
 interface AssistantPageProps {
   turns: ConversationTurn[];
@@ -54,9 +56,9 @@ function AssistantTurn({ turn }: { turn: ConversationTurn }) {
   }
 
   return (
-    <section className="space-y-5" aria-label="Assistant conversation turn">
+    <section className="assistant-turn space-y-5" aria-label="Assistant conversation turn">
       <div className="flex justify-end gap-3">
-        <div className="max-w-[90%] rounded-2xl rounded-tr-md bg-ink-950 px-5 py-3.5 text-sm leading-6 text-white shadow-lg shadow-slate-900/8 sm:max-w-[76ch]">
+        <div className="assistant-user-bubble max-w-[90%] rounded-2xl rounded-tr-md bg-ink-950 px-5 py-3.5 text-sm leading-6 text-white shadow-lg shadow-slate-900/8 sm:max-w-[76ch]">
           {turn.question}
         </div>
         <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-200 text-slate-600">
@@ -68,7 +70,7 @@ function AssistantTurn({ turn }: { turn: ConversationTurn }) {
           <Bot size={17} />
         </div>
         <div className={`min-w-0 flex-1 ${turn.reportJob ? "" : "2xl:grid 2xl:grid-cols-[minmax(0,1fr)_320px] 2xl:items-start 2xl:gap-5"}`}>
-          <div className="min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-4 py-5 shadow-[0_8px_32px_rgba(15,23,42,0.035)] sm:px-7 sm:py-6">
+          <div className="assistant-answer-card min-w-0 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-4 py-5 shadow-[0_8px_32px_rgba(15,23,42,0.035)] sm:px-7 sm:py-6">
             {turn.modelUsed && <p className="mb-3 text-[11px] font-medium uppercase tracking-wide text-slate-400">
               Answered with {turn.modelUsed}{turn.reasoningEffortUsed ? ` · Reasoning: ${effortLabels[turn.reasoningEffortUsed] ?? turn.reasoningEffortUsed}` : ""}
             </p>}
@@ -76,7 +78,7 @@ function AssistantTurn({ turn }: { turn: ConversationTurn }) {
               ? <ChatReportCard initialJob={turn.reportJob} />
               : <MarkdownAnswer answer={turn.answer} turnId={turn.id} sources={turn.sources} onCitationClick={handleCitationClick} />}
           </div>
-          <aside className={`mt-3 min-w-0 space-y-3 ${turn.reportJob ? "" : "2xl:mt-0"}`} aria-label="Answer evidence and execution">
+          <aside className={`assistant-evidence-rail mt-3 min-w-0 space-y-3 ${turn.reportJob ? "" : "2xl:mt-0"}`} aria-label="Answer evidence and execution">
             {turn.sources.length > 0 ? (
               <SourcesPanel
                 sources={turn.sources}
@@ -145,10 +147,20 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
   const [effortMenuOpen, setEffortMenuOpen] = useState(false);
   const [modelSaving, setModelSaving] = useState(false);
   const [modelError, setModelError] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!historyOpen) return;
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setHistoryOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [historyOpen]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -204,6 +216,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
       setModelMenuOpen(false);
       setEffortMenuOpen(false);
       setPendingQuestion(null);
+      setHistoryOpen(false);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Could not open this conversation.");
       await refreshConversations().catch(() => undefined);
@@ -225,6 +238,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
       setSelectedEffort(created.reasoning_effort ?? "");
       setModelMenuOpen(false);
       setEffortMenuOpen(false);
+      setHistoryOpen(false);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Could not create a conversation.");
     }
@@ -356,7 +370,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
 
   return (
     <div className="assistant-workspace flex min-h-screen flex-col bg-fog-50">
-      <header className="relative z-20 border-b border-slate-200/80 bg-white px-4 py-4 sm:px-7 lg:px-10 xl:px-12">
+      <header className="assistant-header relative z-20 border-b border-slate-200/80 bg-white px-4 py-4 sm:px-7 lg:px-10 xl:px-12">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-xl bg-ink-950 text-mint-400">
@@ -367,51 +381,11 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
               <p className="text-xs text-slate-500">Tool-assisted · source-grounded</p>
             </div>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-3">
-            <div className="relative">
-              <button type="button" aria-label="Choose conversation model" aria-expanded={modelMenuOpen}
-                disabled={loading || historyLoading || modelSaving || !modelCatalog}
-                onClick={() => { setEffortMenuOpen(false); setModelMenuOpen((open) => !open); }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-ink-900 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50">
-                <Sparkles size={14} className="text-mint-600" />
-                <span className="max-w-28 truncate sm:max-w-none">{activeModel?.label ?? (selectedModel || "Model")}</span>
-                <ChevronDown size={14} className={`text-slate-400 transition ${modelMenuOpen ? "rotate-180" : ""}`} />
-              </button>
-              {modelMenuOpen && modelCatalog && <div className="absolute left-0 z-30 mt-2 max-h-[calc(100dvh-12rem)] w-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10 sm:left-auto sm:right-0 sm:max-h-[70vh]" role="menu" aria-label="Conversation models">
-                <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-widest text-slate-400">Choose a model</p>
-                {modelCatalog.models.map((option) => <button key={option.id} type="button" role="menuitemradio"
-                  aria-checked={selectedModel === option.id} disabled={!option.verified || modelSaving}
-                  onClick={() => void chooseModel(option.id)}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-ink-900 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-slate-400">
-                  <span><span className="block font-semibold">{option.label}</span><span className="text-xs text-slate-500">{option.id}{!option.verified ? " · availability unverified" : ""}</span></span>
-                  {selectedModel === option.id && <Check size={16} className="text-mint-600" />}
-                </button>)}
-                <p className="border-t border-slate-100 px-3 pt-3 text-xs leading-5 text-slate-500">
-                  {modelCatalog.report_model ? `Report commentary uses ${modelCatalog.report_model}${modelCatalog.report_reasoning_effort ? ` · ${effortLabels[modelCatalog.report_reasoning_effort] ?? modelCatalog.report_reasoning_effort}` : ""}.` : "Report commentary follows this model and reasoning level."}
-                </p>
-              </div>}
-            </div>
-            <div className="relative">
-              <button type="button" aria-label="Choose reasoning effort" aria-expanded={effortMenuOpen}
-                disabled={loading || historyLoading || modelSaving || !activeModel?.verified}
-                onClick={() => { setModelMenuOpen(false); setEffortMenuOpen((open) => !open); }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-ink-900 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50">
-                <Gauge size={14} className="text-mint-600" />
-                <span>{effortLabels[selectedEffort] ?? "Model default"}</span>
-                <ChevronDown size={14} className={`text-slate-400 transition ${effortMenuOpen ? "rotate-180" : ""}`} />
-              </button>
-              {effortMenuOpen && activeModel && <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10" role="menu" aria-label="Reasoning efforts">
-                <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-widest text-slate-400">Reasoning effort</p>
-                {activeModel.reasoning_efforts.map((effort) => <button key={effort} type="button" role="menuitemradio"
-                  aria-checked={selectedEffort === effort} disabled={modelSaving}
-                  onClick={() => void chooseEffort(effort)}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink-900 transition hover:bg-emerald-50">
-                  {effortLabels[effort] ?? effort}
-                  {selectedEffort === effort && <Check size={16} className="text-mint-600" />}
-                </button>)}
-                <p className="border-t border-slate-100 px-3 pt-3 text-xs leading-5 text-slate-500">Higher effort can take longer and use more tokens.</p>
-              </div>}
-            </div>
+          <div className="assistant-header-actions flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-3">
+            <button type="button" aria-label="Show conversation history" aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen((open) => !open)} className="assistant-history-trigger lg:hidden">
+              <PanelLeft size={16} /> Conversations
+            </button>
             <button
               onClick={() => void newConversation()}
               disabled={loading || historyLoading}
@@ -425,12 +399,13 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
         {modelError && <p className="mx-auto mt-2 max-w-[1440px] text-xs text-rose-600" role="alert">{modelError}</p>}
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1900px] flex-1 flex-col lg:flex-row">
-        <aside className="w-full shrink-0 border-b border-slate-200 bg-white p-4 lg:w-64 lg:border-b-0 lg:border-r xl:w-72" aria-label="Conversation history">
+      <div className="assistant-layout mx-auto flex w-full max-w-[1900px] flex-1 flex-col lg:flex-row">
+        {historyOpen && <button type="button" className="assistant-history-backdrop lg:hidden" aria-label="Close conversation history" onClick={() => setHistoryOpen(false)} />}
+        <aside className={`assistant-history ${historyOpen ? "assistant-history-open" : ""} w-full shrink-0 border-b border-slate-200 bg-white p-4 lg:w-64 lg:border-b-0 lg:border-r xl:w-72`} aria-label="Conversation history">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Conversations</p>
           {historyLoading && <p className="text-xs text-slate-500">Loading history…</p>}
           {!historyLoading && conversations.length === 0 && <p className="text-xs text-slate-500">No saved conversations yet.</p>}
-          <div className="flex gap-2 overflow-x-auto lg:max-h-[70vh] lg:flex-col lg:overflow-y-auto">
+          <div className="assistant-history-list flex gap-2 overflow-x-auto lg:flex-col lg:overflow-y-auto">
             {conversations.map((conversation) => (
               <div key={conversation.id} className={`flex min-w-48 items-center gap-1 rounded-xl p-1 ${activeConversationId === conversation.id ? "bg-emerald-50" : "hover:bg-slate-50"}`}>
                 {editingId === conversation.id ? (
@@ -455,8 +430,8 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
             ))}
           </div>
         </aside>
-      <div className="min-w-0 flex-1">
-      <div className="scrollbar-subtle flex-1 overflow-y-auto px-4 sm:px-7 lg:px-8 xl:px-10">
+      <div className="assistant-chat-column min-w-0 flex-1">
+      <div className="assistant-chat-scroll scrollbar-subtle flex-1 overflow-y-auto px-4 sm:px-7 lg:px-8 xl:px-10">
         <div className="mx-auto max-w-[1520px] py-7 sm:py-10">
           {isEmpty && (
             <section className="flex min-h-[52vh] flex-col items-center justify-center text-center">
@@ -538,9 +513,9 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
         </div>
       </div>
 
-      <div className="sticky bottom-0 border-t border-slate-200/80 bg-white/90 px-4 py-4 backdrop-blur-xl sm:px-7 lg:px-10 xl:px-12">
-        <form onSubmit={handleSubmit} className="mx-auto max-w-[1520px] 2xl:pr-[364px]">
-          <div className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white p-2 shadow-[0_12px_40px_rgba(15,23,42,0.09)] transition focus-within:border-mint-500 focus-within:ring-4 focus-within:ring-emerald-100">
+      <div className="assistant-composer-wrap border-t border-slate-200/80 bg-white/90 px-4 py-4 backdrop-blur-xl sm:px-7 lg:px-10 xl:px-12">
+        <form onSubmit={handleSubmit} className="assistant-composer-form mx-auto max-w-[1520px]">
+          <div className="assistant-composer rounded-2xl border border-slate-300 bg-white p-2 shadow-[0_12px_40px_rgba(15,23,42,0.09)] transition focus-within:border-mint-500 focus-within:ring-4 focus-within:ring-emerald-100">
             <textarea
               ref={textareaRef}
               value={question}
@@ -553,14 +528,62 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
               disabled={loading || historyLoading}
               aria-label="Question for FinAgent"
             />
-            <button
-              type="submit"
-              disabled={!question.trim() || loading || historyLoading}
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink-950 text-white transition hover:bg-ink-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-              aria-label="Send question"
-            >
-              <ArrowUp size={18} strokeWidth={2.2} />
-            </button>
+            <div className="assistant-composer-footer">
+              <div className="assistant-composer-settings">
+                <div className="relative">
+                  <button type="button" aria-label="Choose conversation model" aria-expanded={modelMenuOpen}
+                    disabled={loading || historyLoading || modelSaving || !modelCatalog}
+                    onClick={() => { setEffortMenuOpen(false); setModelMenuOpen((open) => !open); }}
+                    className="assistant-setting-button">
+                    <Sparkles size={14} className="text-mint-600" />
+                    <span className="assistant-model-name">{activeModel?.label ?? (selectedModel || "Model")}</span>
+                    <ChevronDown size={13} aria-hidden="true" />
+                  </button>
+                  {modelMenuOpen && modelCatalog && <div className="assistant-setting-menu assistant-model-menu absolute bottom-full left-0 z-30 mb-2 max-h-[min(60vh,440px)] w-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10" role="menu" aria-label="Conversation models">
+                    <p className="px-3 pb-2 pt-1 text-[11px] font-semibold text-slate-500">Choose a model</p>
+                    {modelCatalog.models.map((option) => <button key={option.id} type="button" role="menuitemradio"
+                      aria-checked={selectedModel === option.id} disabled={!option.verified || modelSaving}
+                      onClick={() => void chooseModel(option.id)}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-ink-900 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:text-slate-400">
+                      <span><span className="block font-semibold">{option.label}</span><span className="text-xs text-slate-500">{option.id}{!option.verified ? " · availability unverified" : ""}</span></span>
+                      {selectedModel === option.id && <Check size={16} className="text-mint-600" />}
+                    </button>)}
+                    <p className="border-t border-slate-100 px-3 pt-3 text-xs leading-5 text-slate-500">
+                      {modelCatalog.report_model ? `Report commentary uses ${modelCatalog.report_model}${modelCatalog.report_reasoning_effort ? ` · ${effortLabels[modelCatalog.report_reasoning_effort] ?? modelCatalog.report_reasoning_effort}` : ""}.` : "Report commentary follows this model and reasoning level."}
+                    </p>
+                  </div>}
+                </div>
+                <div className="relative">
+                  <button type="button" aria-label="Choose reasoning effort" aria-expanded={effortMenuOpen}
+                    disabled={loading || historyLoading || modelSaving || !activeModel?.verified}
+                    onClick={() => { setModelMenuOpen(false); setEffortMenuOpen((open) => !open); }}
+                    className="assistant-setting-button">
+                    <Gauge size={14} className="text-mint-600" />
+                    <span>{effortLabels[selectedEffort] ?? "Model default"}</span>
+                    <ChevronDown size={13} aria-hidden="true" />
+                  </button>
+                  {effortMenuOpen && activeModel && <div className="assistant-setting-menu absolute bottom-full left-0 z-30 mb-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10" role="menu" aria-label="Reasoning efforts">
+                    <p className="px-3 pb-2 pt-1 text-[11px] font-semibold text-slate-500">Reasoning effort</p>
+                    {activeModel.reasoning_efforts.map((effort) => <button key={effort} type="button" role="menuitemradio"
+                      aria-checked={selectedEffort === effort} disabled={modelSaving}
+                      onClick={() => void chooseEffort(effort)}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink-900 transition hover:bg-emerald-50">
+                      {effortLabels[effort] ?? effort}
+                      {selectedEffort === effort && <Check size={16} className="text-mint-600" />}
+                    </button>)}
+                    <p className="border-t border-slate-100 px-3 pt-3 text-xs leading-5 text-slate-500">Higher effort can take longer and use more tokens.</p>
+                  </div>}
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={!question.trim() || loading || historyLoading}
+                className="assistant-send-button grid size-10 shrink-0 place-items-center rounded-xl bg-ink-950 text-white transition hover:bg-ink-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                aria-label="Send question"
+              >
+                <ArrowUp size={18} strokeWidth={2.2} />
+              </button>
+            </div>
           </div>
           <p className="mt-2 text-center text-[10px] text-slate-400">
             Enter to send · Shift + Enter for a new line · Verify important financial decisions

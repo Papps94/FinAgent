@@ -177,6 +177,25 @@ describe("AssistantPage", () => {
     await waitFor(() => expect(selectConversationModel).toHaveBeenCalledWith("session-1", "gpt-5-mini", "high"));
   });
 
+  it("keeps model controls inside the composer and toggles mobile conversation history", async () => {
+    vi.mocked(listConversations).mockResolvedValue([saved]);
+    vi.mocked(getConversation).mockResolvedValue({ ...saved, messages: [] });
+    render(<AssistantPage turns={[]} onTurnsChange={vi.fn()}
+      activeConversationId="session-1" onActiveConversationChange={vi.fn()}
+      onSourcesReceived={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Choose conversation model" })).not.toHaveProperty("disabled", true));
+    const composer = screen.getByRole("textbox", { name: "Question for FinAgent" }).closest("form");
+    expect(composer?.contains(screen.getByRole("button", { name: "Choose conversation model" }))).toBe(true);
+    expect(composer?.contains(screen.getByRole("button", { name: "Choose reasoning effort" }))).toBe(true);
+    const historyButton = screen.getByRole("button", { name: "Show conversation history" });
+    expect(historyButton.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(historyButton);
+    expect(screen.getByRole("button", { name: "Close conversation history" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Conversation history" }).className).toContain("assistant-history-open");
+    fireEvent.click(screen.getByRole("button", { name: "Close conversation history" }));
+    expect(screen.getByRole("button", { name: "Show conversation history" }).getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("creates, renames, switches, and deletes conversations", async () => {
     vi.mocked(listConversations).mockResolvedValue([saved]);
     vi.mocked(getConversation).mockResolvedValue({ ...saved, messages: [] });

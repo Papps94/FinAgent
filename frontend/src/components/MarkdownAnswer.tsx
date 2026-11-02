@@ -24,7 +24,7 @@ function linkCitations(answer: string, turnId: string, sources?: AnswerSource[])
 export function MarkdownAnswer({ answer, turnId, onCitationClick, sources }: MarkdownAnswerProps) {
   const sourceById = new Map(sources?.map((source) => [source.source_id, source]));
   return (
-    <div className="min-w-0 break-words text-[15px] leading-7 text-slate-700 sm:text-base sm:leading-7">
+    <div className="assistant-answer min-w-0 break-words text-[15px] leading-7 text-slate-700 sm:text-base sm:leading-7">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeSanitize]}

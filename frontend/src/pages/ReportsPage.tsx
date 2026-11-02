@@ -7,6 +7,7 @@ import {
 } from "../api";
 import { CoveragePreview } from "../components/CoveragePreview";
 import { PageHeader } from "../components/PageHeader";
+import "./remaining-pages-craft.css";
 import type { AnalysisOptionsResponse, CompanyCatalogEntry, FinancialReportJob, FinancialReportType, ModelCatalog } from "../types";
 
 const stages: Record<FinancialReportJob["status"], string> = {

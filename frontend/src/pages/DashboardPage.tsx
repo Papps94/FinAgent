@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { getCompanyCatalog, getFinancialReports } from "../api";
 import type { CompanyCatalogEntry, DiscoveredDocument, FinancialReportJob, YearCoverage } from "../types";
+import "./remaining-pages-craft.css";
 
 interface DashboardPageProps {
   companies: CompanyCatalogEntry[];

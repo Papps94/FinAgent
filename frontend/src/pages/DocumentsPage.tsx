@@ -22,6 +22,7 @@ import {
   uploadDocument,
 } from "../api";
 import { PageHeader } from "../components/PageHeader";
+import "./remaining-pages-craft.css";
 import type {
   CompanyCatalogEntry,
   DiscoveredDocument,
