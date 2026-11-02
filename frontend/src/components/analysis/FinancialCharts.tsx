@@ -3,6 +3,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
   Line,
   LineChart,
@@ -24,7 +25,7 @@ interface FinancialChartsProps {
   comparisons: AnalysisComparison[];
 }
 
-const colors = ["#117c82", "#5b70bd", "#ad6c41", "#69598e"];
+const colors = ["#0e7779", "#6779b4", "#b27a53", "#776594"];
 
 function MetricTabs({
   value,
@@ -122,7 +123,7 @@ export function FinancialCharts({
     comparisonAllowed && comparisonData.some((row) => typeof row.value === "number");
 
   return (
-    <section className="grid gap-4 xl:grid-cols-2" aria-label="Financial charts">
+    <section className="analysis-chart-grid grid gap-4 xl:grid-cols-2" aria-label="Financial charts">
       <ChartCard
         eyebrow="Time series"
         title="Financial trends"
@@ -138,10 +139,10 @@ export function FinancialCharts({
         {hasTrend ? (
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={trendData} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
-              <CartesianGrid stroke="#e8edf3" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#e1ecec" strokeDasharray="2 5" vertical={false} />
               <XAxis dataKey="year" stroke="#94a3b8" tickLine={false} axisLine={false} />
               <YAxis stroke="#94a3b8" tickLine={false} axisLine={false} width={58} />
-              <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#dfe6ef" }} />
+              <Tooltip contentStyle={{ borderRadius: 9, borderColor: "#d7e5e3", boxShadow: "0 12px 28px #102b3a1a" }} />
               <Legend />
               {companyIds.map((companyId, index) => (
                 <Line
@@ -150,8 +151,9 @@ export function FinancialCharts({
                   dataKey={companyId}
                   name={companyNames[companyId] ?? companyId}
                   stroke={colors[index % colors.length]}
-                  strokeWidth={2.5}
+                  strokeWidth={3}
                   dot={{ r: 4, strokeWidth: 2, fill: "white" }}
+                  activeDot={{ r: 6, strokeWidth: 2, fill: "white" }}
                   connectNulls={false}
                 />
               ))}
@@ -177,11 +179,13 @@ export function FinancialCharts({
         {hasComparison ? (
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={comparisonData} margin={{ top: 12, right: 12, left: -8, bottom: 0 }}>
-              <CartesianGrid stroke="#e8edf3" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#e1ecec" strokeDasharray="2 5" vertical={false} />
               <XAxis dataKey="company" stroke="#94a3b8" tickLine={false} axisLine={false} />
               <YAxis stroke="#94a3b8" tickLine={false} axisLine={false} width={58} />
-              <Tooltip contentStyle={{ borderRadius: 12, borderColor: "#dfe6ef" }} />
-              <Bar dataKey="value" name={metricLabels[comparisonMetric]} fill={colors[0]} radius={[5, 5, 0, 0]} />
+              <Tooltip contentStyle={{ borderRadius: 9, borderColor: "#d7e5e3", boxShadow: "0 12px 28px #102b3a1a" }} />
+              <Bar dataKey="value" name={metricLabels[comparisonMetric]} radius={[5, 5, 0, 0]} maxBarSize={64}>
+                {comparisonData.map((entry, index) => <Cell key={entry.company} fill={colors[index % colors.length]} />)}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         ) : (
@@ -212,16 +216,16 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_32px_rgba(20,35,56,0.045)]">
+    <article className="analysis-chart-card min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_32px_rgba(20,35,56,0.045)]">
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-mint-600">{eyebrow}</p>
-      <div className="mt-1 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+      <div className="analysis-chart-header mt-1">
         <div>
           <h2 className="text-lg font-semibold text-ink-950">{title}</h2>
           <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
         </div>
-        {controls}
       </div>
-      <div className="mt-6 min-h-[300px]">{children}</div>
+      <div className="analysis-chart-controls">{controls}</div>
+      <div className="analysis-chart-canvas mt-6 min-h-[300px]">{children}</div>
     </article>
   );
 }

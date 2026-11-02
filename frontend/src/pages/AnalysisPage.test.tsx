@@ -226,6 +226,8 @@ describe("AnalysisPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run analysis" }));
     expect(await screen.findByText("Key performance indicators")).toBeTruthy();
     expect(screen.getAllByText("EUR 73,420m").length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: "Scrollable financial comparison" })).toBeTruthy();
+    expect(screen.getByText("Scroll sideways to inspect all selected measures.")).toBeTruthy();
 
     expect(createAnalysisRun).toHaveBeenCalledWith(
       expect.objectContaining({

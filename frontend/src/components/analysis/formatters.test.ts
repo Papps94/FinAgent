@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CalculatedMetric, FinancialObservation } from "../../types";
-import { chartUnit, formatDatum, metricLabels, metricOrder } from "./formatters";
+import { chartUnit, formatDatum, metricLabels, metricOrder, readableIssue } from "./formatters";
 
 const operatingProfit: FinancialObservation = {
   observation_id: "airbus-2025-operating-profit",
@@ -62,5 +62,12 @@ describe("analysis formatters", () => {
     expect(chartUnit("operating_margin")).toBe("%");
     expect(formatDatum({ ...operatingMargin, metric_name: "current_ratio", unit: "ratio", value: "1.5" })).toBe("1.5x");
     expect(chartUnit("current_ratio")).toBe("x");
+  });
+
+  it("presents validation issues without changing the underlying status or source data", () => {
+    expect(readableIssue("missing_input: required input 'prior_revenue' is missing")).toBe(
+      "required input 'prior revenue' is missing",
+    );
+    expect(readableIssue("No matching persisted fact")).toBe("No matching persisted fact");
   });
 });

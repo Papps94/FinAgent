@@ -30,6 +30,8 @@ it("shows only validated values, exact provenance, comparative columns and revie
   expect(screen.queryByText("190")).toBeNull();
   expect(screen.getByText("Needs review")).toBeTruthy();
   expect(screen.getByText("Income 210 190")).toBeTruthy();
+  expect(screen.getByText("How to read these statements")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Consolidated income statement table" })).toBeTruthy();
   expect(screen.getByText("Pages 2–2")).toBeTruthy();
   expect(screen.getByText("accounting_basis_unverified")).toBeTruthy();
   expect(screen.getAllByRole("columnheader").map(node => node.textContent)).toEqual(["Reported measure", "2025", "2024", "Evidence"]);

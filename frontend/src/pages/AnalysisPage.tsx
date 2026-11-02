@@ -20,7 +20,7 @@ import { FinancialCharts } from "../components/analysis/FinancialCharts";
 import { KpiGrid } from "../components/analysis/KpiGrid";
 import { ProvenancePanel } from "../components/analysis/ProvenancePanel";
 import { StatementExplorer } from "../components/analysis/StatementExplorer";
-import { formatDatum } from "../components/analysis/formatters";
+import { formatDatum, readableIssue, statusLabel } from "../components/analysis/formatters";
 import { metricOrder, type AnalysisDatum } from "../components/analysis/formatters";
 import { PageHeader } from "../components/PageHeader";
 import { CoveragePreview } from "../components/CoveragePreview";
@@ -156,6 +156,7 @@ export function AnalysisPage() {
     () => (analysis ? [...analysis.observations, ...analysis.calculated_metrics] : []),
     [analysis],
   );
+  const unavailableData = data.filter((item) => item.status !== "available");
   const displayedMeasures = analysis
     ? metricOrder.filter((measure) => analysis.selection.metrics.includes(measure))
     : [];
@@ -271,7 +272,7 @@ export function AnalysisPage() {
 
         {analysis && latestYear !== null && (
           <>
-            <section className="overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
+            <section className="analysis-results-header overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint-400">Research workspace / financial analysis</p>
               <div className="mt-3 flex flex-wrap items-end justify-between gap-6">
                 <div><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{selectedCompanyOptions.map(company => company.name).join(" · ")}</h2>
@@ -285,7 +286,7 @@ export function AnalysisPage() {
               {["Overview", "Financial statements", "Ratios", "Sources & validation"].map(tab => <button key={tab} aria-pressed={view === tab} onClick={() => { setView(tab); if (tab === "Sources & validation") setSourcesOpen(true); }} className={`whitespace-nowrap rounded-lg px-5 py-2.5 text-sm font-semibold transition ${view === tab ? "bg-ink-950 text-white" : "text-slate-500 hover:bg-fog-100"}`}>{tab}</button>)}
             </nav>
             {analysis.warnings.length > 0 && (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+              <div className="analysis-quality-note rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
                   <AlertTriangle size={16} /> Data quality notes
                 </div>
@@ -322,11 +323,11 @@ export function AnalysisPage() {
             />
             </>}
             {view === "Financial statements" && <StatementExplorer key={activeRun?.run_id} companies={selectedCompanyOptions.map(company => ({ id: company.company_id, name: company.name }))} years={analysis.selection.fiscal_years} />}
-            {view === "Ratios" && <section className="space-y-5"><div><h2 className="text-xl font-semibold text-ink-950">Ratios & performance</h2><p className="mt-1 text-sm text-slate-500">Deterministic calculations from compatible, verified inputs. Select additional ratios above and Run Analysis to include them.</p></div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{analysis.calculated_metrics.map(metric => <article key={metric.metric_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs text-slate-500">{metric.company} · FY {metric.fiscal_year}</p><h3 className="mt-2 font-semibold text-ink-900">{metric.label}</h3><p className="my-4 text-3xl font-semibold tabular-nums text-ink-950">{formatDatum(metric)}</p><p className="rounded-lg bg-fog-50 p-3 font-mono text-xs text-slate-600">{metric.formula}</p><p className="mt-3 text-xs text-slate-500">{metric.status.replaceAll("_", " ")} · {metric.issues.join(" · ")}</p><div className="mt-3 flex flex-wrap gap-2">{metric.source_ids.map(id => <button key={id} onClick={() => openSource(id)} className="text-xs font-semibold text-mint-600">{id}</button>)}</div></article>)}</div>
+            {view === "Ratios" && <section className="analysis-ratios space-y-5"><div><h2 className="text-xl font-semibold text-ink-950">Ratios & performance</h2><p className="mt-1 text-sm text-slate-500">Deterministic calculations from compatible, verified inputs. Select additional ratios above and Run Analysis to include them.</p></div>
+              <div className="analysis-ratio-grid grid gap-4 md:grid-cols-2 xl:grid-cols-3">{analysis.calculated_metrics.map(metric => <article key={metric.metric_id} className="analysis-ratio-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="analysis-ratio-company text-xs text-slate-500">{metric.company} · FY {metric.fiscal_year}</p><h3 className="mt-2 font-semibold text-ink-900">{metric.label}</h3><p className="analysis-ratio-value my-4 text-3xl font-semibold tabular-nums text-ink-950">{formatDatum(metric)}</p><p className="analysis-ratio-formula rounded-lg bg-fog-50 p-3 font-mono text-xs text-slate-600">{metric.formula}</p><p className="analysis-ratio-status mt-3 text-xs text-slate-500">{statusLabel(metric.status)}{metric.issues.length > 0 ? ` · ${[...new Set(metric.issues.map(readableIssue))].join(" · ")}` : ""}</p><div className="analysis-citation-list mt-3 flex flex-wrap gap-2">{metric.source_ids.map(id => <button key={id} onClick={() => openSource(id)} aria-label={`Open source ${id}`} className="analysis-citation text-xs font-semibold text-mint-600">{id}</button>)}</div></article>)}</div>
               {analysis.calculated_metrics.length === 0 && <p className="rounded-xl bg-white p-6 text-sm text-slate-500">No ratios selected for this run.</p>}
             </section>}
-            {view === "Sources & validation" && <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-semibold text-ink-950">Validation & calculation eligibility</h2><p className="mt-2 text-sm text-slate-500">Only available observations enter calculations. Statement row validation, semantic mapping, accounting basis and comparability are separate checks. Review-required data remains unavailable.</p><div className="mt-4 space-y-2">{data.filter(item => item.status !== "available").map((item, index) => <div key={index} className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><strong>{item.company} · {item.fiscal_year} · {item.label}</strong><p>{item.status.replaceAll("_", " ")}: {item.issues.join(" · ")}</p></div>)}</div></div>}
+            {view === "Sources & validation" && <section className="analysis-validation-panel rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-semibold text-ink-950">Validation & calculation eligibility</h2><p className="mt-2 text-sm text-slate-500">Only available observations enter calculations. Statement row validation, semantic mapping, accounting basis and comparability are separate checks. Review-required data remains unavailable.</p><p className="analysis-validation-count">{unavailableData.length} unavailable {unavailableData.length === 1 ? "item" : "items"}</p><div className="analysis-validation-list">{unavailableData.map((item, index) => <article key={`${item.company_id}-${item.fiscal_year}-${item.label}-${index}`} className="analysis-validation-item"><div><strong>{item.company} · FY {item.fiscal_year}</strong><span>{item.label}</span></div><p><b>{statusLabel(item.status)}</b>{item.issues.length > 0 ? ` · ${[...new Set(item.issues.map(readableIssue))].join(" · ")}` : ""}</p></article>)}{unavailableData.length === 0 && <p className="analysis-validation-empty">All selected observations and calculations are available.</p>}</div></section>}
             <ProvenancePanel
               sources={analysis.sources}
               open={sourcesOpen}

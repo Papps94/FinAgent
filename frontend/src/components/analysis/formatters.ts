@@ -67,6 +67,10 @@ export function statusClasses(status: DataStatus): string {
   return "bg-slate-100 text-slate-600";
 }
 
+export function readableIssue(issue: string): string {
+  return issue.replace(/^[a-z_]+:\s*/, "").replaceAll("_", " ");
+}
+
 function decimal(value: string, maximumFractionDigits: number): string {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return value;

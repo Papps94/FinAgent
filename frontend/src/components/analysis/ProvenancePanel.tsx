@@ -36,12 +36,12 @@ export function ProvenancePanel({
   }, [highlightedSourceId, open]);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_32px_rgba(20,35,56,0.045)]">
+    <section className="analysis-provenance overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_32px_rgba(20,35,56,0.045)]">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-fog-50"
+        className="analysis-provenance-toggle flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-fog-50"
       >
         <span className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-xl bg-mint-400/12 text-mint-600">
@@ -64,7 +64,7 @@ export function ProvenancePanel({
               No source evidence was returned for this selection.
             </p>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="analysis-source-grid grid gap-3 lg:grid-cols-2">
               {sources.map((source) => {
                 const highlighted = highlightedSourceId === source.source_id;
                 return (
@@ -72,7 +72,7 @@ export function ProvenancePanel({
                     key={source.source_id}
                     ref={highlighted ? highlightedRef : undefined}
                     id={`analysis-source-${source.source_id}`}
-                    className={`rounded-xl border p-4 transition ${
+                    className={`analysis-source-card rounded-xl border p-4 transition ${
                       highlighted
                         ? "border-mint-500 bg-mint-400/[0.06] ring-2 ring-mint-400/20"
                         : "border-slate-200 bg-fog-50/60"
@@ -85,7 +85,7 @@ export function ProvenancePanel({
                           Page{source.page_numbers.length === 1 ? "" : "s"} {source.page_numbers.join(", ")}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-md bg-ink-950 px-2 py-1 text-[10px] font-bold text-white">
+                      <span className="analysis-source-id shrink-0 rounded-md bg-ink-950 px-2 py-1 text-[10px] font-bold text-white">
                         {source.source_id}
                       </span>
                     </div>
@@ -95,7 +95,7 @@ export function ProvenancePanel({
                       </p>
                     )}
                     {source.evidence_text && (
-                      <div className="mt-3 flex gap-2 border-l-2 border-slate-200 pl-3">
+                      <div className="analysis-source-quote mt-3 flex gap-2 border-l-2 border-slate-200 pl-3">
                         <Quote size={13} className="mt-0.5 shrink-0 text-slate-400" />
                         <p className="whitespace-pre-wrap text-xs leading-5 text-slate-600">{source.evidence_text}</p>
                       </div>
