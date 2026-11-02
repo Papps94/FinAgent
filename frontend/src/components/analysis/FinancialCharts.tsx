@@ -36,11 +36,12 @@ function MetricTabs({
   measures: AnalysisMeasure[];
 }) {
   return (
-    <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-fog-100 p-1 scrollbar-subtle">
+    <div className="analysis-chart-tabs flex max-w-full gap-1 overflow-x-auto rounded-xl bg-fog-100 p-1 scrollbar-subtle">
       {measures.map((measure) => (
         <button
           key={measure}
           type="button"
+          aria-pressed={value === measure}
           onClick={() => onChange(measure)}
           className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
             value === measure ? "bg-white text-ink-900 shadow-sm" : "text-slate-500 hover:text-ink-700"

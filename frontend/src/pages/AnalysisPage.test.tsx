@@ -252,6 +252,10 @@ describe("AnalysisPage", () => {
     });
     const operatingMargin = measures.getByRole("button", { name: "Operating margin" });
 
+    expect(measures.getByText("Reported figures")).toBeTruthy();
+    expect(measures.getByText("Calculated metrics")).toBeTruthy();
+    expect(measures.getByRole("status").textContent).toBe("6 of 14 selected");
+
     expect(operatingProfit.getAttribute("aria-pressed")).toBe("false");
     expect(ownersEquity.getAttribute("aria-pressed")).toBe("false");
     expect(operatingMargin.getAttribute("aria-pressed")).toBe("false");
@@ -259,6 +263,9 @@ describe("AnalysisPage", () => {
     fireEvent.click(operatingProfit);
     fireEvent.click(ownersEquity);
     fireEvent.click(operatingMargin);
+    expect(measures.getByRole("status").textContent).toBe("9 of 14 selected");
+    expect(operatingProfit.getAttribute("aria-pressed")).toBe("true");
+    expect(operatingMargin.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(page.getByRole("button", { name: "Run analysis" }));
 
     await waitFor(() =>

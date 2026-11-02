@@ -24,6 +24,7 @@ import { formatDatum } from "../components/analysis/formatters";
 import { metricOrder, type AnalysisDatum } from "../components/analysis/formatters";
 import { PageHeader } from "../components/PageHeader";
 import { CoveragePreview } from "../components/CoveragePreview";
+import "./analysis-control-craft.css";
 import type {
   AnalysisMeasure,
   AnalysisOptionsResponse,
@@ -280,7 +281,7 @@ export function AnalysisPage() {
             </section>
             {JSON.stringify([...selectedCompanies].sort()) !== JSON.stringify([...analysis.selection.company_ids].sort()) || JSON.stringify([...selectedYears].sort()) !== JSON.stringify([...analysis.selection.fiscal_years].sort()) || JSON.stringify([...selectedMeasures].sort()) !== JSON.stringify([...analysis.selection.metrics].sort()) ? <p role="status" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">Selection changed. The results below reflect the last completed analysis. Run Analysis to refresh.</p> : null}
             {analysisLoading && <p className="text-sm text-slate-500">Showing the last available analysis while the new run is processing.</p>}
-            <nav aria-label="Analysis views" className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+            <nav aria-label="Analysis views" className="analysis-view-tabs flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
               {["Overview", "Financial statements", "Ratios", "Sources & validation"].map(tab => <button key={tab} aria-pressed={view === tab} onClick={() => { setView(tab); if (tab === "Sources & validation") setSourcesOpen(true); }} className={`whitespace-nowrap rounded-lg px-5 py-2.5 text-sm font-semibold transition ${view === tab ? "bg-ink-950 text-white" : "text-slate-500 hover:bg-fog-100"}`}>{tab}</button>)}
             </nav>
             {analysis.warnings.length > 0 && (
