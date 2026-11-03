@@ -32,6 +32,7 @@ class FinancialConcept(str, Enum):
     REVENUE = "revenue"
     OPERATING_PROFIT = "operating_profit"
     NET_INCOME = "net_income"
+    NET_INCOME_TOTAL = "net_income_total"
     TOTAL_ASSETS = "total_assets"
     CURRENT_ASSETS = "current_assets"
     TOTAL_EQUITY = "total_equity"

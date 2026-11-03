@@ -93,7 +93,7 @@ def test_metric_catalog_has_explicit_formulas_and_input_requirements() -> None:
     assert set(METRIC_DEFINITIONS) == set(MetricName)
     for definition in METRIC_DEFINITIONS.values():
         assert definition.formula
-        assert definition.formula_version == "1.0"
+        assert definition.formula_version == ("1.1" if definition.metric_name in {MetricName.ROA, MetricName.ROE} else "1.0")
         assert definition.inputs
 
 
@@ -148,7 +148,7 @@ def test_scale_normalization_makes_compatible_values_comparable() -> None:
 
 def test_roa_uses_average_opening_and_closing_assets() -> None:
     income = fact(
-        FinancialConcept.NET_INCOME,
+        FinancialConcept.NET_INCOME_TOTAL,
         "10",
         attribution=AttributionScope.TOTAL,
     )
@@ -178,14 +178,14 @@ def test_roe_uses_average_equity_with_matching_attribution() -> None:
         attribution=AttributionScope.OWNERS_OF_PARENT,
     )
     opening = fact(
-        FinancialConcept.TOTAL_EQUITY,
+        FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS,
         "80",
         year=2024,
         period_type=PeriodType.INSTANT,
         attribution=AttributionScope.OWNERS_OF_PARENT,
     )
     closing = fact(
-        FinancialConcept.TOTAL_EQUITY,
+        FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS,
         "120",
         period_type=PeriodType.INSTANT,
         attribution=AttributionScope.OWNERS_OF_PARENT,
@@ -305,14 +305,14 @@ def test_roe_rejects_attribution_mismatch() -> None:
         attribution=AttributionScope.OWNERS_OF_PARENT,
     )
     opening = fact(
-        FinancialConcept.TOTAL_EQUITY,
+        FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS,
         "80",
         year=2024,
         period_type=PeriodType.INSTANT,
         attribution=AttributionScope.TOTAL,
     )
     closing = fact(
-        FinancialConcept.TOTAL_EQUITY,
+        FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS,
         "120",
         period_type=PeriodType.INSTANT,
         attribution=AttributionScope.TOTAL,
@@ -325,7 +325,7 @@ def test_roe_rejects_attribution_mismatch() -> None:
 
 
 def test_average_balance_requires_dates_that_bracket_income_period() -> None:
-    income = fact(FinancialConcept.NET_INCOME, "20", attribution=AttributionScope.TOTAL)
+    income = fact(FinancialConcept.NET_INCOME_TOTAL, "20", attribution=AttributionScope.TOTAL)
     opening = fact(
         FinancialConcept.TOTAL_ASSETS,
         "80",
@@ -343,6 +343,71 @@ def test_average_balance_requires_dates_that_bracket_income_period() -> None:
 
     assert result.status == DataStatus.NOT_COMPARABLE
     assert MetricIssueCode.PERIOD_MISMATCH in issue_codes(result)
+
+
+def test_return_ratios_reject_attribution_or_concept_substitution() -> None:
+    owners_income = fact(FinancialConcept.NET_INCOME, "20", attribution=AttributionScope.OWNERS_OF_PARENT)
+    total_income = fact(FinancialConcept.NET_INCOME_TOTAL, "22", attribution=AttributionScope.TOTAL)
+    opening_assets = fact(FinancialConcept.TOTAL_ASSETS, "90", year=2024,
+                          period_type=PeriodType.INSTANT, attribution=AttributionScope.TOTAL)
+    closing_assets = fact(FinancialConcept.TOTAL_ASSETS, "110",
+                          period_type=PeriodType.INSTANT, attribution=AttributionScope.TOTAL)
+    opening_equity = fact(FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS, "80", year=2024,
+                          period_type=PeriodType.INSTANT, attribution=AttributionScope.OWNERS_OF_PARENT)
+    closing_equity = fact(FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS, "120",
+                          period_type=PeriodType.INSTANT, attribution=AttributionScope.OWNERS_OF_PARENT)
+    total_equity = fact(FinancialConcept.TOTAL_EQUITY, "140",
+                        period_type=PeriodType.INSTANT, attribution=AttributionScope.TOTAL)
+
+    assert calculate_roa(total_income, opening_assets, closing_assets).status == DataStatus.AVAILABLE
+    assert MetricIssueCode.WRONG_CONCEPT in issue_codes(
+        calculate_roa(owners_income, opening_assets, closing_assets))
+    assert calculate_roe(owners_income, opening_equity, closing_equity).status == DataStatus.AVAILABLE
+    assert MetricIssueCode.WRONG_CONCEPT in issue_codes(
+        calculate_roe(owners_income, opening_equity, total_equity))
+    assert MetricIssueCode.WRONG_CONCEPT in issue_codes(
+        calculate_roe(total_income, opening_equity, closing_equity))
+
+
+@pytest.mark.parametrize("opening_year,opening_date,closing_year", [
+    (2023, date(2023, 12, 31), 2025),  # Not the immediately preceding year.
+    (2024, date(2024, 6, 30), 2025),  # Same fiscal year label, wrong balance date.
+    (2025, date(2024, 12, 31), 2025),  # Correct date, wrong fiscal year label.
+    (2024, date(2024, 12, 31), 2024),  # Closing balance mislabeled as prior year.
+])
+def test_return_ratios_require_adjacent_opening_and_closing_balance_periods(
+    opening_year: int, opening_date: date, closing_year: int,
+) -> None:
+    income = fact(FinancialConcept.NET_INCOME_TOTAL, "20", attribution=AttributionScope.TOTAL)
+    opening = fact(FinancialConcept.TOTAL_ASSETS, "80", year=opening_year,
+                   period_type=PeriodType.INSTANT, attribution=AttributionScope.TOTAL,
+                   fiscal_period=FiscalPeriod(fiscal_year=opening_year, start_date=opening_date,
+                                              end_date=opening_date, period_type=PeriodType.INSTANT))
+    closing = fact(FinancialConcept.TOTAL_ASSETS, "120", year=closing_year,
+                   period_type=PeriodType.INSTANT, attribution=AttributionScope.TOTAL,
+                   fiscal_period=period(closing_year, PeriodType.INSTANT))
+
+    result = calculate_roa(income, opening, closing)
+    assert result.status == DataStatus.NOT_COMPARABLE
+    assert result.value is None
+    assert MetricIssueCode.PERIOD_MISMATCH in issue_codes(result)
+
+
+def test_return_ratio_accepts_non_calendar_fiscal_year_boundaries() -> None:
+    income = fact(FinancialConcept.NET_INCOME_TOTAL, "12", attribution=AttributionScope.TOTAL,
+                  fiscal_period=FiscalPeriod(fiscal_year=2025, start_date=date(2024, 4, 1),
+                                             end_date=date(2025, 3, 31), period_type=PeriodType.DURATION))
+    opening_date = date(2024, 3, 31)
+    closing_date = date(2025, 3, 31)
+    opening = fact(FinancialConcept.TOTAL_ASSETS, "90", year=2024,
+                   period_type=PeriodType.INSTANT, attribution=AttributionScope.TOTAL,
+                   fiscal_period=FiscalPeriod(fiscal_year=2024, start_date=opening_date,
+                                              end_date=opening_date, period_type=PeriodType.INSTANT))
+    closing = fact(FinancialConcept.TOTAL_ASSETS, "110", period_type=PeriodType.INSTANT,
+                   attribution=AttributionScope.TOTAL,
+                   fiscal_period=FiscalPeriod(fiscal_year=2025, start_date=closing_date,
+                                              end_date=closing_date, period_type=PeriodType.INSTANT))
+    assert calculate_roa(income, opening, closing).value == Decimal("12")
 
 
 def test_negative_debt_is_invalid() -> None:

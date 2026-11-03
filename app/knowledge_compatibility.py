@@ -44,6 +44,7 @@ _CONCEPT_COMPATIBILITY = {
         FinancialConcept.NET_INCOME,
         AttributionScope.OWNERS_OF_PARENT,
     ),
+    "net_income_total": (FinancialConcept.NET_INCOME_TOTAL, AttributionScope.TOTAL),
     "total_assets": (FinancialConcept.TOTAL_ASSETS, AttributionScope.TOTAL),
     "current_assets": (FinancialConcept.CURRENT_ASSETS, AttributionScope.TOTAL),
     "total_equity": (FinancialConcept.TOTAL_EQUITY, AttributionScope.TOTAL),

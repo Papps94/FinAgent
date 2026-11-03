@@ -8,7 +8,7 @@ import pytest
 from app.fact_extraction import EXTRACTION_RULES_VERSION
 from app.fact_store import FactVerificationStatus, load_fact_records
 from app.financial_facts import DataStatus, FinancialConcept
-from app.financial_metrics import calculate_revenue_growth, calculate_roe
+from app.financial_metrics import MetricIssueCode, calculate_revenue_growth, calculate_roa, calculate_roe
 
 
 EXPECTED_FACTS = {
@@ -94,7 +94,7 @@ def test_vinci_new_fact_backfill_contains_verified_reviewed_result() -> None:
     )
 
 
-def test_current_fact_coverage_supports_growth_but_not_roe() -> None:
+def test_current_fact_coverage_supports_growth_and_owners_roe_but_not_roa() -> None:
     airbus_2024 = {
         record.fact.concept: record.fact
         for record in load_fact_records(fact_path("airbus", 2024))
@@ -110,9 +110,24 @@ def test_current_fact_coverage_supports_growth_but_not_roe() -> None:
     )
     roe = calculate_roe(
         airbus_2025[FinancialConcept.NET_INCOME],
+        airbus_2024[FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS],
+        airbus_2025[FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS],
+    )
+    roa = calculate_roa(
+        None,  # The v4 cache has owners' income, not total net income.
+        airbus_2024[FinancialConcept.TOTAL_ASSETS],
+        airbus_2025[FinancialConcept.TOTAL_ASSETS],
+    )
+    invalid_roe = calculate_roe(
+        airbus_2025[FinancialConcept.NET_INCOME],
         airbus_2024[FinancialConcept.TOTAL_EQUITY],
         airbus_2025[FinancialConcept.TOTAL_EQUITY],
     )
 
     assert growth.status == DataStatus.AVAILABLE
-    assert roe.status == DataStatus.NOT_COMPARABLE
+    assert roe.status == DataStatus.AVAILABLE
+    assert roe.value == Decimal("5221") / ((Decimal("19606") + Decimal("26104")) / 2) * 100
+    assert len(roe.provenance) >= 2
+    assert roa.status == DataStatus.MISSING
+    assert invalid_roe.status == DataStatus.INVALID
+    assert MetricIssueCode.WRONG_CONCEPT in {issue.code for issue in invalid_roe.issues}

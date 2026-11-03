@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from app.agent_financial_tools import KnowledgeSnapshot, calculate_financial_ratio
 from app.accounting_basis_models import (
     AccountingBasisEvidence,
     AccountingBasisQualification,
@@ -229,6 +230,92 @@ def test_verified_mappings_convert_to_financial_facts_with_full_context() -> Non
         fact for fact in result.facts if fact.concept == FinancialConcept.NET_INCOME
     )
     assert owners.attribution_scope == AttributionScope.OWNERS_OF_PARENT
+
+
+def test_verified_income_and_balance_mappings_feed_return_ratio_tools() -> None:
+    """Use the same distinct concepts and comparative dates the bridge persists."""
+    income_inventory, income_run = source_bundle()
+    total_income = measure("total-income", "Profit for the year", "net_income_total",
+                           "18", "14", ReportedAttribution.TOTAL)
+    income_inventory = income_inventory.model_copy(update={
+        "measures": (*income_inventory.measures, total_income[0]),
+        "evidence_spans": (*income_inventory.evidence_spans, total_income[1]),
+    })
+    income_run = income_run.model_copy(update={
+        "mappings": (*income_run.mappings, total_income[2]),
+    })
+
+    balance_pairs = (
+        measure("assets", "Total assets", "total_assets", "110", "90", ReportedAttribution.TOTAL),
+        measure("equity-total", "Total equity", "total_equity", "80", "60", ReportedAttribution.TOTAL),
+        measure("equity-owners", "Equity attributable to owners", "equity_attributable_to_owners",
+                "70", "50", ReportedAttribution.OWNERS_OF_PARENT),
+    )
+    balance_measures = []
+    for reported, _span, _mapping in balance_pairs:
+        values = tuple(value.model_copy(update={
+            "period_start": date(value.fiscal_year, 12, 31),
+            "period_end": date(value.fiscal_year, 12, 31),
+            "period_type": PeriodType.INSTANT,
+        }) for value in reported.values)
+        balance_measures.append(reported.model_copy(update={"values": values}))
+    balance_inventory = income_inventory.model_copy(update={
+        "statement_id": "balance-statement", "logical_statement_id": "balance-logical",
+        "source_sha256": "9" * 64,
+        "statement_type": StatementType.CONSOLIDATED_BALANCE_SHEET,
+        "statement_title": "Consolidated balance sheet",
+        "measures": tuple(balance_measures),
+        "evidence_spans": tuple(pair[1] for pair in balance_pairs),
+    })
+    balance_run = income_run.model_copy(update={
+        "run_id": "balance-mapping-run", "statement_id": balance_inventory.statement_id,
+        "statement_source_sha256": balance_inventory.source_sha256,
+        "mappings": tuple(pair[2] for pair in balance_pairs),
+    })
+    income_inventory = StatementInventory.model_validate(income_inventory.model_dump())
+    balance_inventory = StatementInventory.model_validate(balance_inventory.model_dump())
+    income_run = ConceptMappingRun.model_validate(income_run.model_dump())
+    balance_run = ConceptMappingRun.model_validate(balance_run.model_dump())
+
+    converted_income = convert_mapping_run_to_financial_facts(income_inventory, income_run)
+    converted_balance = convert_mapping_run_to_financial_facts(balance_inventory, balance_run)
+    assert not converted_income.issues and not converted_balance.issues
+    facts = [*converted_income.facts, *converted_balance.facts]
+    assert {fact.concept for fact in facts} >= {
+        FinancialConcept.NET_INCOME_TOTAL, FinancialConcept.NET_INCOME,
+        FinancialConcept.TOTAL_EQUITY, FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS,
+    }
+
+    class NoProductionFacts:
+        def resolve(self, *_args, **_kwargs):
+            return FactResolution(DataStatus.MISSING, None, None, ("no v4 fact",))
+
+    snapshot = KnowledgeSnapshot([income_inventory, balance_inventory], facts, {}, NoProductionFacts())
+    roa = calculate_financial_ratio("example", 2025, MetricName.ROA, snapshot=snapshot)
+    roe = calculate_financial_ratio("example", 2025, MetricName.ROE, snapshot=snapshot)
+    assert roa["status"] == roe["status"] == "available"
+    assert Decimal(roa["value"]) == Decimal("18")  # 18 / average(90, 110)
+    assert Decimal(roe["value"]) == Decimal("20")  # 12 owners / average(50, 70)
+    assert [item["concept"] for item in roa["inputs"]] == [
+        "net_income_total", "total_assets", "total_assets",
+    ]
+    assert [item["concept"] for item in roe["inputs"]] == [
+        "net_income", "equity_attributable_to_owners", "equity_attributable_to_owners",
+    ]
+    assert len(roa["input_fact_ids"]) == len(roe["input_fact_ids"]) == 3
+    assert all(source["source_filename"] == "example.pdf" and source["page_numbers"] == [4]
+               for source in [*roa["provenance"], *roe["provenance"]])
+
+    review_total_income = income_run.model_copy(update={"mappings": tuple(
+        mapping.model_copy(update={"validation_status": ValidationStatus.REVIEW_REQUIRED})
+        if mapping.concept_id == "net_income_total" else mapping
+        for mapping in income_run.mappings
+    )})
+    guarded_income = convert_mapping_run_to_financial_facts(income_inventory, review_total_income)
+    guarded = KnowledgeSnapshot([income_inventory, balance_inventory],
+                                [*guarded_income.facts, *converted_balance.facts], {}, NoProductionFacts())
+    assert calculate_financial_ratio("example", 2025, MetricName.ROA, snapshot=guarded)["status"] == "missing"
+    assert calculate_financial_ratio("example", 2025, MetricName.ROE, snapshot=guarded)["status"] == "available"
 
 
 def test_unknown_basis_and_review_mapping_never_become_usable_facts() -> None:

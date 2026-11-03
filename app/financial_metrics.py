@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 from enum import Enum
 from typing import Callable
@@ -107,9 +108,9 @@ METRIC_DEFINITIONS: dict[MetricName, MetricDefinition] = {
         metric_name=MetricName.ROA,
         label="Return on assets",
         formula="net income / ((opening assets + closing assets) / 2) * 100",
-        formula_version="1.0",
+        formula_version="1.1",
         inputs=(
-            MetricInputRequirement("net_income", FinancialConcept.NET_INCOME, PeriodType.DURATION),
+            MetricInputRequirement("net_income", FinancialConcept.NET_INCOME_TOTAL, PeriodType.DURATION),
             MetricInputRequirement("opening_assets", FinancialConcept.TOTAL_ASSETS, PeriodType.INSTANT),
             MetricInputRequirement("closing_assets", FinancialConcept.TOTAL_ASSETS, PeriodType.INSTANT),
         ),
@@ -118,11 +119,11 @@ METRIC_DEFINITIONS: dict[MetricName, MetricDefinition] = {
         metric_name=MetricName.ROE,
         label="Return on equity",
         formula="net income / ((opening equity + closing equity) / 2) * 100",
-        formula_version="1.0",
+        formula_version="1.1",
         inputs=(
             MetricInputRequirement("net_income", FinancialConcept.NET_INCOME, PeriodType.DURATION),
-            MetricInputRequirement("opening_equity", FinancialConcept.TOTAL_EQUITY, PeriodType.INSTANT),
-            MetricInputRequirement("closing_equity", FinancialConcept.TOTAL_EQUITY, PeriodType.INSTANT),
+            MetricInputRequirement("opening_equity", FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS, PeriodType.INSTANT),
+            MetricInputRequirement("closing_equity", FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS, PeriodType.INSTANT),
         ),
     ),
     MetricName.DEBT_RATIO: MetricDefinition(
@@ -563,7 +564,7 @@ def calculate_roe(
         closing_equity,
         "opening_equity",
         "closing_equity",
-        required_attribution=None,
+        required_attribution=AttributionScope.OWNERS_OF_PARENT,
     )
 
 
@@ -596,10 +597,15 @@ def _calculate_return_on_average_balance(
     income_period = net_income.fiscal_period
     opening_date = opening_balance.fiscal_period.end_date
     closing_date = closing_balance.fiscal_period.end_date
-    if closing_date != income_period.end_date or opening_date >= income_period.start_date:
+    if (
+        opening_date != income_period.start_date - timedelta(days=1)
+        or closing_date != income_period.end_date
+        or opening_balance.fiscal_period.fiscal_year != income_period.fiscal_year - 1
+        or closing_balance.fiscal_period.fiscal_year != income_period.fiscal_year
+    ):
         issues.append(MetricIssue(
             code=MetricIssueCode.PERIOD_MISMATCH,
-            message="opening and closing balances must bracket the income fiscal period",
+            message="opening and closing balances must match the adjacent income-period boundaries",
             fact_ids=tuple(fact.fact_id for fact in facts),
         ))
     if required_attribution is not None:
