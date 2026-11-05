@@ -17,6 +17,7 @@ from app.analysis_service import required_analysis_facts
 from app.document_store import DocumentJobStore
 from app.fact_repository import company_id_for_name
 from app.knowledge_analysis import KnowledgeAnalysisProgress, KnowledgeAnalysisService
+from app.ai_limits import request_budget
 
 
 logger = logging.getLogger(__name__)
@@ -288,10 +289,11 @@ class AnalysisManager:
                 self._wake.clear()
                 continue
             try:
-                result = self.service.run(
-                    run.request,
-                    lambda event: self.store.set_stage(run.run_id, event.stage),
-                )
+                with request_budget("analysis"):
+                    result = self.service.run(
+                        run.request,
+                        lambda event: self.store.set_stage(run.run_id, event.stage),
+                    )
                 self.store.complete(run.run_id, result)
             except Exception as exc:
                 logger.error("Analysis processing failed: run=%s type=%s", run.run_id, type(exc).__name__)

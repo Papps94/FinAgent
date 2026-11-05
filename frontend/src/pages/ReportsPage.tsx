@@ -24,6 +24,7 @@ const commentaryReasons: Record<string, string> = {
   item_limit: "The validated report context exceeded the commentary item limit.",
   context_limit: "The validated report context exceeded the commentary size limit.",
   provider_error: "The OpenAI commentary request did not complete.",
+  resource_limit: "The AI budget was reached. This report uses verified data and deterministic commentary.",
   empty_response: "OpenAI returned no commentary.",
   response_limit: "The commentary response exceeded the size limit.",
   invalid_json: "OpenAI returned an unreadable commentary response.",

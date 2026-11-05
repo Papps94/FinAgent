@@ -117,4 +117,19 @@ describe("DocumentsPage", () => {
     await waitFor(() => expect(retryDocument).toHaveBeenCalledWith("doc-1"));
     expect(screen.getByText("Queued")).toBeTruthy();
   });
+
+  it("explains an image-only PDF failure without claiming it is indexed", async () => {
+    vi.mocked(getDocuments).mockResolvedValue([{
+      ...job("failed"), error_code: "no_extractable_text",
+      error_message: "No extractable text was found in this PDF.", page_count: 2,
+    }]);
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("No searchable text in this PDF")).toBeTruthy();
+    expect(screen.getByText(/Upload a text-searchable version/)).toBeTruthy();
+    expect(screen.getByText(/Retry processes the same original file/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View original PDF ↗" })).toBeTruthy();
+    expect(screen.queryByText("Indexed")).toBeNull();
+  });
 });

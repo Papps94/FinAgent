@@ -13,11 +13,13 @@ from app.analysis_service import analyze_financials, required_analysis_facts
 from app.concept_mapping import ConceptMapper, OpenAIConceptMapper, map_statement_concepts
 from app.document_store import DocumentJobStore
 from app.embeddings import EmbeddingProvider, OpenAIEmbeddingProvider
-from app.fact_repository import FactRepository, FactResolution, company_id_for_name
-from app.fact_store import FactVerificationStatus
-from app.financial_facts import AccountingBasis, ConsolidationScope, DataStatus, FinancialConcept, FinancialFact
+from app.fact_repository import FactRepository, company_id_for_name
+from app.financial_facts import FinancialConcept, FinancialFact
+from app.knowledge_fallback import CompatibleFinancialRepository as _CompatibleRepository
 from app.financial_knowledge_store import FinancialKnowledgeStore
-from app.knowledge_compatibility import convert_mapping_run_to_financial_facts
+from app.knowledge_compatibility import (
+    compatibility_issues_by_key, convert_mapping_run_to_financial_facts,
+)
 from app.statement_context import StatementDocument
 from app.statement_models import StatementType
 from app.statement_extraction import (
@@ -35,104 +37,6 @@ class KnowledgeAnalysisProgress:
 
 
 ProgressCallback = Callable[[KnowledgeAnalysisProgress], None]
-
-
-class _CompatibleRepository:
-    """Prefer compatible knowledge facts, with explicit conservative v4 fallback."""
-
-    def __init__(
-        self,
-        production: FactRepository,
-        knowledge: tuple[FinancialFact, ...],
-        document_coverage: dict[str, tuple[str, list[int]]],
-    ):
-        self.production = production
-        self.document_coverage = document_coverage
-        grouped: dict[tuple[str, int, FinancialConcept], list[FinancialFact]] = defaultdict(list)
-        for fact in knowledge:
-            grouped[(company_id_for_name(fact.company), fact.fiscal_period.fiscal_year, fact.concept)].append(fact)
-        self.knowledge = grouped
-        self.used_fallbacks: set[tuple[str, int, FinancialConcept]] = set()
-        self.conflicts: set[tuple[str, int, FinancialConcept]] = set()
-
-    def coverage(self):
-        merged = dict(self.production.coverage())
-        for company_id, (name, years) in self.document_coverage.items():
-            if company_id in merged:
-                current_name, current_years = merged[company_id]
-                merged[company_id] = (current_name, sorted(set(current_years) | set(years)))
-            else:
-                merged[company_id] = (name, sorted(set(years)))
-        return merged
-
-    def resolve(
-        self,
-        company_id: str,
-        fiscal_year: int,
-        concept: FinancialConcept,
-        *,
-        accounting_basis: AccountingBasis,
-        consolidation_scope: ConsolidationScope,
-    ) -> FactResolution:
-        key = (company_id, fiscal_year, concept)
-        production = self.production.resolve(
-            company_id,
-            fiscal_year,
-            concept,
-            accounting_basis=accounting_basis,
-            consolidation_scope=consolidation_scope,
-        )
-        candidates = [
-            fact for fact in self.knowledge.get(key, ())
-            if fact.accounting_basis == accounting_basis
-            and fact.consolidation_scope == consolidation_scope
-            and fact.status == DataStatus.AVAILABLE
-        ]
-        if len(candidates) > 1:
-            identities = {
-                (
-                    fact.normalized_value(), fact.currency, fact.accounting_basis,
-                    fact.consolidation_scope, fact.attribution_scope,
-                    fact.fiscal_period,
-                )
-                for fact in candidates
-            }
-            if len(identities) != 1:
-                self.conflicts.add(key)
-                return FactResolution(DataStatus.AMBIGUOUS, None, None, ("multiple compatible knowledge facts disagree",))
-            candidates = sorted(
-                candidates,
-                key=lambda fact: (
-                    fact.source_document_year == fiscal_year,
-                    fact.source_document_year,
-                    fact.fact_id,
-                ),
-                reverse=True,
-            )[:1]
-        if candidates:
-            candidate = candidates[0]
-            if production.status == DataStatus.AVAILABLE and production.fact is not None:
-                if (
-                    production.fact.normalized_value() != candidate.normalized_value()
-                    or production.fact.currency != candidate.currency
-                    or production.fact.attribution_scope != candidate.attribution_scope
-                    or production.fact.fiscal_period != candidate.fiscal_period
-                ):
-                    self.conflicts.add(key)
-                    return FactResolution(
-                        DataStatus.AMBIGUOUS,
-                        None,
-                        None,
-                        ("knowledge and v4 verified facts conflict; neither was selected",),
-                    )
-            return FactResolution(
-                DataStatus.AVAILABLE,
-                candidate,
-                FactVerificationStatus.VERIFIED,
-            )
-        if production.status == DataStatus.AVAILABLE:
-            self.used_fallbacks.add(key)
-        return production
 
 
 class KnowledgeAnalysisService:
@@ -176,6 +80,7 @@ class KnowledgeAnalysisService:
                 documents.append(job)
 
         knowledge_facts: list[FinancialFact] = []
+        knowledge_issues: dict[tuple[str, int, FinancialConcept], list[str]] = defaultdict(list)
         pipeline_issues: list[tuple[str, int, str, str]] = []
         stage_failed = False
         for job in documents:
@@ -220,6 +125,10 @@ class KnowledgeAnalysisService:
                         accounting_basis_qualification=qualification,
                     )
                     knowledge_facts.extend(compatible.facts)
+                    for key, values in compatibility_issues_by_key(
+                        compatible, extraction.inventory, mapping.result
+                    ).items():
+                        knowledge_issues[key].extend(values)
                     for issue_code, count in sorted(Counter(issue.code for issue in compatible.issues).items()):
                         pipeline_issues.append((
                             company_id_for_name(document.company), document.reporting_year,
@@ -242,7 +151,8 @@ class KnowledgeAnalysisService:
                     ))
 
         report(KnowledgeAnalysisProgress("calculating"))
-        repository = _CompatibleRepository(production, tuple(knowledge_facts), document_coverage)
+        repository = _CompatibleRepository(production, tuple(knowledge_facts),
+                                           document_coverage, knowledge_issues)
         response = analyze_financials(request, repository=repository)
         warnings = list(response.warnings)
         for company_id, year, code, message in pipeline_issues:
@@ -261,6 +171,19 @@ class KnowledgeAnalysisService:
                 company_id=company_id,
                 fiscal_year=year,
             ))
+        for company_id, year, concept in sorted(repository.blocked_fallbacks,
+                                                key=lambda item: (item[0], item[1], item[2].value)):
+            warnings.append(AnalysisWarning(
+                code="knowledge_fallback_blocked",
+                message=f"{concept.value.replace('_', ' ').title()} is unavailable: an unresolved SQLite candidate requires review; a v4 value was not substituted.",
+                company_id=company_id, fiscal_year=year,
+            ))
+        for company_id in request.company_ids:
+            if repository.origin(company_id) == "mixed":
+                warnings.append(AnalysisWarning(
+                    code="mixed_data_origins", company_id=company_id,
+                    message="This analysis uses validated SQLite and verified v4 facts; inspect each fact's sources before comparing or calculating.",
+                ))
         missing_documents = requested_pairs - {
             (company_id_for_name(job.document.company), job.document.reporting_year) for job in documents
         }

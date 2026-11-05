@@ -19,6 +19,35 @@ import type {
 } from "./types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+let csrfToken: string | null = null;
+
+export interface AuthSession {
+  enabled: boolean;
+  authenticated: boolean;
+  csrf_token: string | null;
+}
+
+export async function getAuthSession(): Promise<AuthSession> {
+  const session = await request<AuthSession>("/auth/session");
+  csrfToken = session.csrf_token;
+  return session;
+}
+
+export async function signIn(password: string): Promise<AuthSession> {
+  const session = await request<AuthSession>("/auth/login", {
+    method: "POST", body: JSON.stringify({ password }),
+  });
+  csrfToken = session.csrf_token;
+  return session;
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await request<void>("/auth/logout", { method: "POST" });
+  } finally {
+    csrfToken = null;
+  }
+}
 
 export function getAnalysisStatements(company: string, year: number): Promise<{ statements: import("./types").StatementView[] }> {
   return request(`/analysis/statements?company_id=${encodeURIComponent(company)}&reporting_year=${year}`);
@@ -45,9 +74,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
+    const method = (init?.method || "GET").toUpperCase();
+    if (csrfToken && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+      headers.set("X-CSRF-Token", csrfToken);
+    }
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers,
+      credentials: "same-origin",
     });
   } catch {
     throw new ApiError(
@@ -57,6 +91,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && path !== "/auth/login" && path !== "/auth/session") {
+      csrfToken = null;
+      window.dispatchEvent(new Event("finagent:session-expired"));
+    }
     let message = `The FinAgent API returned HTTP ${response.status}.`;
     try {
       const payload = (await response.json()) as ErrorPayload;

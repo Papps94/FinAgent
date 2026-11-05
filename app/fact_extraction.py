@@ -27,6 +27,7 @@ from pydantic import (
 )
 
 from app.embeddings import EmbeddingProvider, OpenAIEmbeddingProvider
+from app.ai_limits import budgeted_parse
 from app.fact_store import (
     ExtractionCandidateAudit,
     FactVerificationStatus,
@@ -217,7 +218,7 @@ class OpenAIFactExtractor:
             ],
         }
         try:
-            response = self._client.responses.parse(
+            response = budgeted_parse(self._client,
                 model=self.model_name,
                 instructions=EXTRACTION_INSTRUCTIONS,
                 input=json.dumps(source_payload, ensure_ascii=False),

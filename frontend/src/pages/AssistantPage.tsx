@@ -138,6 +138,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limitError, setLimitError] = useState<413 | 429 | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [modelCatalog, setModelCatalog] = useState<ModelCatalog | null>(null);
@@ -317,6 +318,7 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
     setQuestion("");
     setPendingQuestion(trimmed);
     setError(null);
+    setLimitError(null);
     setLoading(true);
     try {
       let conversationId = activeConversationId;
@@ -342,6 +344,11 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
       setPendingQuestion(null);
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
+      const status = caught instanceof ApiError ? caught.status : 0;
+      if (status === 413 || status === 429) {
+        setLimitError(status);
+        setQuestion(trimmed);
+      }
       setError(
         caught instanceof ApiError
           ? caught.message
@@ -494,14 +501,16 @@ export function AssistantPage({ turns, onTurnsChange, activeConversationId,
                 <div className="flex items-start gap-3">
                   <AlertCircle size={18} className="mt-0.5 shrink-0" />
                   <div>
-                    <p className="font-semibold">The request could not be completed</p>
+                    <p className="font-semibold">{limitError ? "Request limit reached" : "The request could not be completed"}</p>
                     <p className="mt-1 leading-5 text-rose-600">{error}</p>
                     {pendingQuestion && (
                       <button
-                        onClick={() => void submit(pendingQuestion)}
+                        onClick={() => limitError === 413
+                          ? (setPendingQuestion(null), textareaRef.current?.focus())
+                          : void submit(pendingQuestion)}
                         className="mt-3 font-semibold underline underline-offset-4"
                       >
-                        Try again
+                        {limitError === 413 ? "Edit question" : "Try again"}
                       </button>
                     )}
                   </div>

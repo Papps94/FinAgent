@@ -13,6 +13,8 @@ from app.document_models import DocumentJob, DocumentStatus, DocumentUploadRespo
 from app.document_processing import (
     DocumentProcessor,
     FactWriteLockBusyError,
+    NoExtractableTextError,
+    NoSearchableChunksError,
     facts_path_for,
     register_existing_reports,
 )
@@ -198,6 +200,18 @@ class DocumentManager:
                 self.store.defer(job.document.document_id)
                 self._wake.wait(self.poll_seconds)
                 self._wake.clear()
+            except NoExtractableTextError:
+                self.store.fail(
+                    job.document.document_id,
+                    code="no_extractable_text",
+                    message="No extractable text was found in this PDF. Upload a text-searchable PDF; image-only scans require OCR, which is not available yet.",
+                )
+            except NoSearchableChunksError:
+                self.store.fail(
+                    job.document.document_id,
+                    code="no_searchable_chunks",
+                    message="Text was extracted, but no searchable passages could be created. Check the PDF text and retry processing.",
+                )
             except Exception as exc:
                 current = self.store.get(job.document.document_id).document
                 stage = current.status.value

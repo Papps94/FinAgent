@@ -6,7 +6,7 @@ import json
 import os
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.models import AskResponse, ConversationDetail, ConversationMessage, ConversationSummary
@@ -18,6 +18,7 @@ DEFAULT_CONVERSATION_DATABASE = Path(os.getenv(
 MAX_CONTEXT_EXCHANGES = 6
 MAX_CONTEXT_BYTES = 12000
 MAX_CONTEXT_ITEM_BYTES = 3000
+TURN_LEASE = timedelta(hours=1)
 
 
 class ConversationNotFoundError(Exception):
@@ -76,6 +77,10 @@ class ConversationStore:
                 db.execute("ALTER TABLE conversations ADD COLUMN model_id TEXT")
             if "reasoning_effort" not in conversation_columns:
                 db.execute("ALTER TABLE conversations ADD COLUMN reasoning_effort TEXT")
+            if "active_turn_id" not in conversation_columns:
+                db.execute("ALTER TABLE conversations ADD COLUMN active_turn_id TEXT")
+            if "active_turn_started_at" not in conversation_columns:
+                db.execute("ALTER TABLE conversations ADD COLUMN active_turn_started_at TEXT")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10)
@@ -162,6 +167,13 @@ class ConversationStore:
                   reasoning_effort: str | None = None) -> ConversationSummary:
         conversation_id = self._validate_id(conversation_id)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT active_turn_id FROM conversations WHERE id=?",
+                             (conversation_id,)).fetchone()
+            if row is None:
+                raise ConversationNotFoundError()
+            if row["active_turn_id"]:
+                raise ConversationConflictError()
             cursor = db.execute("UPDATE conversations SET model_id=?,reasoning_effort=?,updated_at=? WHERE id=?",
                                 (model_id, reasoning_effort, _now(), conversation_id))
             if not cursor.rowcount:
@@ -207,16 +219,52 @@ class ConversationStore:
             remaining -= pair_bytes
         return row["revision"], history
 
+    def begin_turn(self, conversation_id: str) -> tuple[str, int, list[dict[str, str]], str, str | None]:
+        """Reserve a turn before provider/tools run, across workers and requests."""
+        conversation_id = self._validate_id(conversation_id)
+        now = datetime.now(timezone.utc)
+        turn_id = str(uuid.uuid4())
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT revision, model_id, reasoning_effort, active_turn_id, "
+                "active_turn_started_at FROM conversations WHERE id=?", (conversation_id,)
+            ).fetchone()
+            if row is None:
+                raise ConversationNotFoundError()
+            started = row["active_turn_started_at"]
+            if (row["active_turn_id"] and started
+                    and now - datetime.fromisoformat(started) < TURN_LEASE):
+                raise ConversationConflictError()
+            db.execute(
+                "UPDATE conversations SET active_turn_id=?,active_turn_started_at=? WHERE id=?",
+                (turn_id, now.isoformat(), conversation_id),
+            )
+            revision, model, effort = row["revision"], row["model_id"], row["reasoning_effort"]
+        try:
+            _, history = self.snapshot(conversation_id)
+        except Exception:
+            self.release_turn(conversation_id, turn_id)
+            raise
+        return turn_id, revision, history, model or configured_default(), effort
+
+    def release_turn(self, conversation_id: str, turn_id: str) -> None:
+        with self._connect() as db:
+            db.execute(
+                "UPDATE conversations SET active_turn_id=NULL,active_turn_started_at=NULL "
+                "WHERE id=? AND active_turn_id=?", (conversation_id, turn_id)
+            )
+
     def append_exchange(self, conversation_id: str, revision: int, question: str,
-                        answer: AskResponse) -> None:
+                        answer: AskResponse, *, turn_id: str | None = None) -> None:
         conversation_id = self._validate_id(conversation_id)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT revision, title FROM conversations WHERE id=?",
+            row = db.execute("SELECT revision, title, active_turn_id FROM conversations WHERE id=?",
                              (conversation_id,)).fetchone()
             if row is None:
                 raise ConversationNotFoundError()
-            if row["revision"] != revision:
+            if row["revision"] != revision or row["active_turn_id"] != turn_id:
                 raise ConversationConflictError()
             now = _now()
             sequence = revision * 2 + 1
@@ -237,7 +285,8 @@ class ConversationStore:
             title = row["title"]
             if revision == 0 and title == "New conversation":
                 title = question.strip().replace("\n", " ")[:80] or title
-            db.execute("UPDATE conversations SET revision=revision+1, title=?, updated_at=? WHERE id=?",
+            db.execute("UPDATE conversations SET revision=revision+1, title=?, updated_at=?, "
+                       "active_turn_id=NULL, active_turn_started_at=NULL WHERE id=?",
                        (title, now, conversation_id))
 
     def rename(self, conversation_id: str, title: str) -> ConversationSummary:
@@ -255,6 +304,13 @@ class ConversationStore:
     def delete(self, conversation_id: str) -> None:
         conversation_id = self._validate_id(conversation_id)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT active_turn_id FROM conversations WHERE id=?",
+                             (conversation_id,)).fetchone()
+            if row is None:
+                raise ConversationNotFoundError()
+            if row["active_turn_id"]:
+                raise ConversationConflictError()
             cursor = db.execute("DELETE FROM conversations WHERE id=?", (conversation_id,))
             if not cursor.rowcount:
                 raise ConversationNotFoundError()

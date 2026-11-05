@@ -247,10 +247,9 @@ def test_prior_turns_are_context_only_and_current_question_still_controls_tools(
 def test_previous_turn_citation_cannot_be_reused_as_current_evidence(monkeypatch) -> None:
     monkeypatch.setenv("OPENAI_MODEL", "test-model")
     client = Mock()
-    client.responses.create.side_effect = [
-        final_response("The previous figure still applies [S1]."),
-        final_response("I need current report evidence to answer that."),
-    ]
+    client.responses.create.return_value = final_response(
+        "The previous figure still applies [S1]."
+    )
     generated = answer_with_tools(
         "What about 2024?",
         history=[{"role": "user", "content": "Airbus 2025 revenue?"},
@@ -258,8 +257,8 @@ def test_previous_turn_citation_cannot_be_reused_as_current_evidence(monkeypatch
         client=client,
     )
     assert generated.sources == []
-    assert generated.answer == "I need current report evidence to answer that."
-    assert client.responses.create.call_count == 2
+    assert "cannot provide a source-verified answer" in generated.answer
+    assert client.responses.create.call_count == 1
 
 
 def test_validated_ratio_executes_without_retrieval(monkeypatch, caplog) -> None:
@@ -272,11 +271,14 @@ def test_validated_ratio_executes_without_retrieval(monkeypatch, caplog) -> None
     )
     client.responses.create.side_effect = [
         response_with_call(ratio_call),
-        final_response("The validated ROE is 20.0%."),
+        final_response("The validated ROE is 20.0% [S1]."),
     ]
     monkeypatch.setitem(TOOL_HANDLERS, "calculate_financial_ratio", lambda **_kwargs: {
         "company_id": "airbus", "fiscal_year": 2025, "status": "available",
-        "value": "20.0", "provenance": [],
+        "metric_name": "roe", "value": "20.0", "unit": "%",
+        "provenance": [{"chunk_id": "roe-inputs", "source_filename": "airbus-report.pdf",
+                        "page_numbers": [24], "section_path": ["Financial statements"],
+                        "evidence_text": "Net income 20; equity 100"}],
     })
     provider = Mock()
     store = Mock()
@@ -289,8 +291,8 @@ def test_validated_ratio_executes_without_retrieval(monkeypatch, caplog) -> None
             store=store,
         )
 
-    assert generated.answer == "The validated ROE is 20.0%."
-    assert generated.sources == []
+    assert generated.answer == "The validated ROE is 20.0% [S1]."
+    assert [source.source_id for source in generated.sources] == ["S1"]
     provider.embed_texts.assert_not_called()
     store.search.assert_not_called()
     calls = client.responses.create.call_args_list
@@ -298,10 +300,10 @@ def test_validated_ratio_executes_without_retrieval(monkeypatch, caplog) -> None
     output = function_outputs(calls[-1].kwargs["input"])[-1]
     assert output["type"] == "function_call_output"
     assert output["call_id"] == "call_ratio"
-    assert json.loads(output["output"]) == {
-        "company_id": "airbus", "fiscal_year": 2025, "status": "available",
-        "value": "20.0", "sources": [], "source_ids": [],
-    }
+    ratio_output = json.loads(output["output"])
+    assert ratio_output["value"] == "20.0"
+    assert ratio_output["metric_name"] == "roe"
+    assert ratio_output["source_ids"] == ["S1"]
     assert "Tool executed: calculate_financial_ratio" in caplog.text
     assert len(generated.tool_trace) == 1
     trace = generated.tool_trace[0]
@@ -309,7 +311,7 @@ def test_validated_ratio_executes_without_retrieval(monkeypatch, caplog) -> None
     assert trace.status == "success" and trace.executed is True
     assert trace.duration_ms >= 0
     assert trace.argument_summary == {"metric_name": "roe"}
-    assert trace.result_metadata == {"source_count": 0, "result_status": "available"}
+    assert trace.result_metadata == {"source_count": 1, "result_status": "available"}
 
 
 def test_search_then_validated_ratio_preserves_sources(monkeypatch, caplog) -> None:
@@ -332,7 +334,7 @@ def test_search_then_validated_ratio_preserves_sources(monkeypatch, caplog) -> N
     client.responses.create.side_effect = [
         response_with_call(search_call),
         response_with_call(ratio_call),
-        final_response("Airbus's validated ROE was 20.0% [S1]."),
+        final_response("Airbus's validated ROE was 20.0% [S2]."),
     ]
     search_calls = []
 
@@ -343,7 +345,10 @@ def test_search_then_validated_ratio_preserves_sources(monkeypatch, caplog) -> N
     monkeypatch.setitem(TOOL_HANDLERS, "search_reports", fake_search)
     monkeypatch.setitem(TOOL_HANDLERS, "calculate_financial_ratio", lambda **_kwargs: {
         "company_id": "airbus", "fiscal_year": 2025, "status": "available",
-        "value": "20.0", "provenance": [],
+        "metric_name": "roe", "value": "20.0", "unit": "%",
+        "provenance": [{"chunk_id": "airbus-roe-inputs", "source_filename": "airbus-report.pdf",
+                        "page_numbers": [24], "section_path": ["Financial statements"],
+                        "evidence_text": "Net income was 20; equity was 100."}],
     })
     with caplog.at_level(logging.INFO):
         generated = answer_with_tools(
@@ -353,8 +358,8 @@ def test_search_then_validated_ratio_preserves_sources(monkeypatch, caplog) -> N
             store=object(),
         )
 
-    assert generated.answer.endswith("[S1].")
-    assert [source.source_id for source in generated.sources] == ["S1"]
+    assert generated.answer.endswith("[S2].")
+    assert [source.source_id for source in generated.sources] == ["S1", "S2"]
     assert generated.sources[0].chunk_id == "airbus-roe-inputs"
     assert len(search_calls) == 1
     calls = client.responses.create.call_args_list
@@ -666,12 +671,12 @@ def test_unverified_citation_is_repaired_once(monkeypatch) -> None:
         "top_k": 1,
     }, "search")
     client.responses.create.side_effect = [
-        response_with_call(search), final_response("Revenue is 100 [S99]."),
-        final_response("Revenue is 100 [S1]."),
+        response_with_call(search), final_response("Revenue is 73,420 [S99]."),
+        final_response("Revenue is 73,420 [S1]."),
     ]
     monkeypatch.setitem(TOOL_HANDLERS, "search_reports", lambda **_kwargs: [result()])
     generated = answer_with_tools("Airbus revenue?", client=client)
-    assert generated.answer == "Revenue is 100 [S1]."
+    assert generated.answer == "Revenue is 73,420 [S1]."
     assert len(generated.sources) == 1
     assert client.responses.create.call_args.kwargs["tool_choice"] == "none"
 
@@ -688,6 +693,44 @@ def test_unrepairable_citation_returns_safe_unavailable(monkeypatch) -> None:
     monkeypatch.setitem(TOOL_HANDLERS, "search_reports", lambda **_kwargs: [result()])
     generated = answer_with_tools("Airbus revenue?", client=client)
     assert "cannot provide a source-verified answer" in generated.answer
+
+
+def test_unsupported_financial_number_is_repaired_or_withheld(monkeypatch) -> None:
+    client = Mock()
+    search = tool_call("search_reports", {
+        "query": "Airbus revenue", "company": "Airbus", "reporting_year": 2025,
+        "top_k": 1,
+    }, "search")
+    client.responses.create.side_effect = [
+        response_with_call(search),
+        final_response("Airbus revenue was 74,420 million [S1]."),
+        final_response("Airbus revenue was 73,420 million [S1]."),
+    ]
+    monkeypatch.setitem(TOOL_HANDLERS, "search_reports", lambda **_kwargs: [result()])
+    generated = answer_with_tools("Airbus FY2025 revenue?", client=client)
+    assert generated.answer == "Airbus revenue was 73,420 million [S1]."
+    assert client.responses.create.call_count == 3
+    assert client.responses.create.call_args.kwargs["tool_choice"] == "none"
+
+    client = Mock()
+    client.responses.create.side_effect = [
+        response_with_call(search),
+        final_response("Airbus revenue was 74,420 million [S1]."),
+        final_response("Airbus revenue was 74,420 million [S1]."),
+    ]
+    generated = answer_with_tools("Airbus FY2025 revenue?", client=client)
+    assert generated.answer == "I cannot provide a source-verified answer from the available evidence."
+
+
+def test_report_number_without_any_current_tool_evidence_fails_closed() -> None:
+    client = Mock()
+    client.responses.create.return_value = final_response(
+        "The reported ROE was 20% in 2025."
+    )
+    generated = answer_with_tools("What was Airbus ROE in 2025?", client=client)
+    assert "cannot provide a source-verified answer" in generated.answer
+    assert generated.sources == []
+    assert client.responses.create.call_count == 1
 
 
 def test_tool_backend_failure_is_recoverable_without_leaking_details(monkeypatch, caplog) -> None:

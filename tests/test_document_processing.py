@@ -5,11 +5,16 @@ from pathlib import Path
 from types import SimpleNamespace
 import time
 
+import pytest
 from qdrant_client import QdrantClient
 
 from app import document_processing, ingestion
 from app.document_models import DocumentStatus
-from app.document_processing import DocumentProcessor, register_existing_reports
+from app.document_processing import (
+    DocumentProcessor,
+    NoSearchableChunksError,
+    register_existing_reports,
+)
 from app.document_store import DocumentJobStore
 from app.document_worker import DocumentManager
 from app.fact_extraction import ExtractedFactBatch, ExtractedFactCandidate
@@ -58,7 +63,7 @@ def test_processor_stops_after_indexing_and_does_not_extract_financial_facts(
         calls.append("ingest")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text("{}\n", encoding="utf-8")
-        return [{"page_number": 1}, {"page_number": 2}]
+        return [{"page_number": 1, "text": "Revenue 100"}, {"page_number": 2, "text": ""}]
 
     def fake_chunk(input_path, output_path):
         calls.append("chunk")
@@ -113,6 +118,7 @@ def test_existing_report_registration_requires_matching_valid_artifacts(
             "reporting_year": 2025,
             "document_type": "FY financial report",
             "source_filename": "airbus.pdf",
+            "text": "Revenue 100",
         }],
     )
     monkeypatch.setattr(
@@ -220,3 +226,125 @@ def test_synthetic_upload_indexes_without_automatic_financial_extraction(
         ).exists()
     finally:
         manager.stop()
+
+
+def test_textless_pdf_is_failed_not_indexed_and_can_be_retried(
+    tmp_path: Path, monkeypatch
+) -> None:
+    class EmptyPdf:
+        pages = [SimpleNamespace(extract_text=lambda: None),
+                 SimpleNamespace(extract_text=lambda: "  \n")]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+    monkeypatch.setattr(ingestion.pdfplumber, "open", lambda path: EmptyPdf())
+    store = DocumentJobStore(tmp_path / "jobs.sqlite3")
+    calls: list[str] = []
+    processor = DocumentProcessor(
+        store,
+        embedding_factory=lambda: calls.append("embed") or FakeEmbeddingProvider(),
+        vector_store_factory=lambda: calls.append("qdrant") or object(),
+    )
+    manager = DocumentManager(
+        store, data_root=tmp_path / "data", processor=processor,
+        poll_seconds=0.01, bootstrap_existing=False,
+    )
+    original = b"%PDF-image-only"
+    staged = tmp_path / "scan.uploading"
+    staged.write_bytes(original)
+
+    def await_failure(document_id: str):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            current = manager.get_document(document_id)
+            if current.status == DocumentStatus.FAILED:
+                return current
+            time.sleep(0.02)
+        raise AssertionError("Document did not fail")
+
+    manager.start()
+    try:
+        accepted = manager.register_upload(
+            staged, content_sha256="d" * 64, original_filename="scan.pdf",
+            company="Example Corp", reporting_year=2025,
+            document_type="FY financial report",
+        )
+        document_id = accepted.document.document_id
+        first = await_failure(document_id)
+        assert first.error_code == "no_extractable_text"
+        assert first.page_count == 2
+        assert first.chunk_count is None
+        assert calls == []
+        stored = store.get(document_id)
+        assert stored.raw_path.read_bytes() == original
+        assert not stored.pages_path.exists()
+        assert not stored.chunks_path.exists()
+
+        retried = manager.retry(document_id)
+        assert retried.status == DocumentStatus.QUEUED
+        second = await_failure(document_id)
+        assert second.error_code == "no_extractable_text"
+        assert second.attempt_count == 2
+        assert stored.raw_path.read_bytes() == original
+        assert calls == []
+    finally:
+        manager.stop()
+
+
+def test_extracted_text_without_chunks_cannot_reach_indexing(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    store = DocumentJobStore(tmp_path / "jobs.sqlite3")
+    store.initialize()
+    job = create_job(store, tmp_path)
+    job.raw_path.write_bytes(b"%PDF-test")
+    calls: list[str] = []
+
+    def fake_ingest(_pdf, output_path, *_args):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text("{}\n", encoding="utf-8")
+        return [{"page_number": 1, "text": "Revenue 100"}]
+
+    def fake_chunk(_pages, output_path):
+        output_path.write_text("", encoding="utf-8")
+        return []
+
+    monkeypatch.setattr(document_processing, "ingest_pdf", fake_ingest)
+    monkeypatch.setattr(document_processing, "chunk_jsonl", fake_chunk)
+    processor = DocumentProcessor(
+        store,
+        embedding_factory=lambda: calls.append("embed") or FakeEmbeddingProvider(),
+        vector_store_factory=lambda: calls.append("qdrant") or object(),
+    )
+    with pytest.raises(NoSearchableChunksError):
+        processor.process(job)
+    assert store.get(job.document.document_id).document.chunk_count == 0
+    assert not job.chunks_path.exists()
+    assert calls == []
+
+
+def test_legacy_empty_artifacts_are_not_registered_as_indexed(
+    tmp_path: Path, monkeypatch
+) -> None:
+    data_root = tmp_path / "data"
+    processed = data_root / "processed" / "issuer" / "2025"
+    raw = data_root / "raw" / "issuer" / "2025"
+    processed.mkdir(parents=True)
+    raw.mkdir(parents=True)
+    for filename in ("pages.jsonl", "chunks.jsonl", "facts.jsonl"):
+        (processed / filename).write_text("fixture", encoding="utf-8")
+    (raw / "report.pdf").write_bytes(b"%PDF-scan")
+    monkeypatch.setattr(document_processing, "load_page_records", lambda path: [
+        {"company": "Issuer", "reporting_year": 2025,
+         "document_type": "FY report", "source_filename": "report.pdf", "text": ""}
+    ])
+    monkeypatch.setattr(document_processing, "load_chunks", lambda path: [])
+    monkeypatch.setattr(document_processing, "load_fact_records", lambda path: [object()])
+    store = DocumentJobStore(tmp_path / "jobs.sqlite3")
+    store.initialize()
+    assert register_existing_reports(store, data_root=data_root) == 0
+    assert store.list() == []

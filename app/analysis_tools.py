@@ -116,6 +116,9 @@ def run_financial_analysis(
     for item in response.observations:
         value = item.model_dump(mode="json")
         value["source_ids"] = _remap_source_ids(item.source_ids, source_id_mapping)
+        value["origin"] = configured_repository.origin_for(
+            item.company_id, item.fiscal_year, item.concept
+        )
         observations.append(value)
         if item.status.value != "available":
             unavailable.append(
@@ -143,7 +146,34 @@ def run_financial_analysis(
     data_origins = {company_id: configured_repository.origin(company_id)
                     for company_id in request.company_ids}
     warnings = [item.model_dump(mode="json") for item in response.warnings]
-    if len(set(data_origins.values())) > 1:
+    for company_id, year, concept in sorted(
+        configured_repository.used_fallbacks,
+        key=lambda item: (item[0], item[1], item[2].value),
+    ):
+        warnings.append({
+            "code": "v4_fallback", "company_id": company_id, "fiscal_year": year,
+            "measure": concept.value,
+            "message": "This measure uses an existing verified v4 fact because no compatible validated SQLite measure was available.",
+        })
+    for company_id, year, concept in sorted(
+        configured_repository.conflicts,
+        key=lambda item: (item[0], item[1], item[2].value),
+    ):
+        warnings.append({
+            "code": "knowledge_v4_conflict", "company_id": company_id,
+            "fiscal_year": year, "measure": concept.value,
+            "message": "Validated SQLite and v4 facts conflict; neither value was used.",
+        })
+    for company_id, year, concept in sorted(
+        configured_repository.blocked_fallbacks,
+        key=lambda item: (item[0], item[1], item[2].value),
+    ):
+        warnings.append({
+            "code": "knowledge_fallback_blocked", "company_id": company_id,
+            "fiscal_year": year, "measure": concept.value,
+            "message": "An unresolved SQLite candidate requires review; a v4 value was not substituted.",
+        })
+    if len(set(data_origins.values())) > 1 or "mixed" in data_origins.values():
         warnings.append({
             "code": "mixed_data_origins",
             "message": "Comparison includes SQLite knowledge and explicitly labeled v4 fallback data; inspect provenance and comparability.",

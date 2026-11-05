@@ -84,6 +84,25 @@ class AttributionScope(str, Enum):
     OWNERS_OF_PARENT = "owners_of_parent"
 
 
+EXPECTED_ATTRIBUTION = {
+    FinancialConcept.REVENUE: AttributionScope.NOT_APPLICABLE,
+    FinancialConcept.OPERATING_PROFIT: AttributionScope.NOT_APPLICABLE,
+    FinancialConcept.NET_INCOME: AttributionScope.OWNERS_OF_PARENT,
+    FinancialConcept.NET_INCOME_TOTAL: AttributionScope.TOTAL,
+    FinancialConcept.TOTAL_ASSETS: AttributionScope.TOTAL,
+    FinancialConcept.CURRENT_ASSETS: AttributionScope.TOTAL,
+    FinancialConcept.TOTAL_EQUITY: AttributionScope.TOTAL,
+    FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS: AttributionScope.OWNERS_OF_PARENT,
+    FinancialConcept.TOTAL_LIABILITIES: AttributionScope.TOTAL,
+    FinancialConcept.CURRENT_LIABILITIES: AttributionScope.TOTAL,
+    FinancialConcept.TOTAL_DEBT: AttributionScope.TOTAL,
+    FinancialConcept.CASH_AND_CASH_EQUIVALENTS: AttributionScope.TOTAL,
+    FinancialConcept.OPERATING_CASH_FLOW: AttributionScope.TOTAL,
+    FinancialConcept.INVESTING_CASH_FLOW: AttributionScope.TOTAL,
+    FinancialConcept.FINANCING_CASH_FLOW: AttributionScope.TOTAL,
+}
+
+
 class FiscalPeriod(BaseModel):
     model_config = ConfigDict(frozen=True)
 

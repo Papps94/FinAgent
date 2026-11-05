@@ -13,10 +13,12 @@ from dotenv import load_dotenv
 
 from app.embeddings import EmbeddingProvider
 from app.models import AnswerSource
+from app.answer_evidence import answer_is_supported
 from app.tool_registry import ToolArgumentsError, ToolRegistryError, UnknownToolError, execute_tool_call, tool_definitions_for_mode
 from app.tool_trace import ToolTrace, safe_argument_summary, safe_result_error_code, safe_result_metadata
 from app.vector_store import QdrantVectorStore
 from app.financial_report_models import ReportJob
+from app.ai_limits import AIResourceLimitError, current_budget, threshold
 
 load_dotenv()
 
@@ -151,8 +153,18 @@ def _client_and_model(client: Any | None) -> tuple[Any, str]:
 
 
 def _create_response(client: Any, **request: Any) -> Any:
+    budget = current_budget()
+    if budget is not None:
+        budget.before_call()
+        request["max_output_tokens"] = budget.max_output_tokens
+    else:
+        request["max_output_tokens"] = threshold("FINAGENT_CHAT_MAX_OUTPUT_TOKENS", 8000,
+                                                  minimum=256, maximum=64000)
     try:
-        return client.responses.create(**request)
+        response = client.responses.create(**request)
+        if budget is not None:
+            budget.record(response)
+        return response
     except (NotFoundError, PermissionDeniedError) as exc:
         logger.error("OpenAI model unavailable (%s)", type(exc).__name__)
         raise LLMModelUnavailableError("The selected model is unavailable") from exc
@@ -177,21 +189,31 @@ def _response_text(response: Any) -> str:
 
 def _verified_answer(text: str, sources: list[AnswerSource], *, client: Any,
                      model: str, input_items: list[Any], instructions: str,
-                     tools: list[dict[str, Any]], reasoning_effort: str | None = None) -> str:
-    """One bounded citation repair; never return invented source labels."""
+                     tools: list[dict[str, Any]],
+                     tool_outputs: list[dict[str, Any]] | None = None,
+                     question: str = "",
+                     reasoning_effort: str | None = None) -> str:
+    """One bounded evidence repair; never return unsupported financial figures."""
     known = {source.source_id for source in sources}
+    current_outputs = tool_outputs or []
 
     def valid(value: str) -> bool:
-        cited = {match[1:-1] for match in _CITATION.findall(value)}
-        return cited <= known and (not known or bool(cited))
+        return answer_is_supported(value, sources, current_outputs, question)
 
     if valid(text):
         return text
+    if not known:
+        # Repair cannot supply current evidence: tools are disabled for this
+        # call, so another provider request would only spend tokens.
+        return "I cannot provide a source-verified answer from the available evidence."
     repair_input = [*input_items, {"role": "assistant", "content": text},
                     {"role": "user", "content": (
-                        "Correct only the citations. Cite report claims using these available "
+                        "Revise the answer so each financial number and measure is supported "
+                        "by its cited source or validated tool result. Remove unsupported "
+                        "figures or explicitly say the evidence is insufficient; do not "
+                        "guess a value or attach an unrelated citation. Available current "
                         f"source IDs: {', '.join(sorted(known)) or 'none'}. "
-                        "If evidence is insufficient, say so. Do not invent source labels."
+                        "Cite only sources that actually support each claim."
                     )}]
     repaired = _create_response(client, model=model, instructions=instructions,
                                 input=repair_input, tools=tools,
@@ -273,6 +295,7 @@ def answer_with_tools(
     failures = 0
     report_job: ReportJob | None = None
     tool_results: list[dict[str, Any]] = []
+    evidence_outputs: list[dict[str, Any]] = []
     configured_client, default_model = _client_and_model(client)
     model = model or default_model
     model_used = model
@@ -325,8 +348,13 @@ def answer_with_tools(
         instructions += " " + depth_rules
         limit_instructions += " " + depth_rules
 
-    max_executions = max_tool_executions or (14 if research_depth == "deep"
-                                            else MAX_TOOL_EXECUTIONS)
+    configured_limit = threshold(
+        "FINAGENT_DEEP_MAX_TOOL_EXECUTIONS" if research_depth == "deep"
+        else "FINAGENT_CHAT_MAX_TOOL_EXECUTIONS",
+        14 if research_depth == "deep" else MAX_TOOL_EXECUTIONS,
+        maximum=16,
+    )
+    max_executions = min(max_tool_executions or configured_limit, configured_limit)
     if not 1 <= max_executions <= 16:
         raise ValueError("Invalid tool execution limit")
     reviewed_research = False
@@ -366,6 +394,8 @@ def answer_with_tools(
                                         client=configured_client, model=model,
                                         input_items=input_items,
                                         instructions=instructions, tools=visible_tools,
+                                        tool_outputs=evidence_outputs,
+                                        question=question,
                                         reasoning_effort=reasoning_effort),
                 sources=collected_sources,
                 tool_trace=trace,
@@ -443,6 +473,13 @@ def answer_with_tools(
                     failure_output = tool_result.output
                     total_output_chars += len(failure_output)
                     collected_sources.extend(tool_result.sources)
+                    if status != "error":
+                        try:
+                            parsed_output = json.loads(tool_result.output)
+                            if isinstance(parsed_output, dict):
+                                evidence_outputs.append(parsed_output)
+                        except (ValueError, TypeError):
+                            pass
                     if purpose == "report_research":
                         tool_results.append({"tool_name": tool_call.name,
                                              "payload": json.loads(tool_result.output)})
@@ -471,6 +508,8 @@ def answer_with_tools(
             error_code = "invalid_tool_arguments"
             failure_output = '{"ok":false,"error":"invalid_tool_arguments"}'
             failures += 1
+        except AIResourceLimitError:
+            raise
         except Exception as exc:
             logger.error("Tool execution failed (%s)", type(exc).__name__)
             status = "error"
@@ -516,8 +555,10 @@ def answer_with_tools(
                                         client=configured_client, model=model,
                                         input_items=input_items,
                                         instructions=instructions, tools=visible_tools,
+                                        tool_outputs=evidence_outputs,
+                                        question=question,
                                         reasoning_effort=reasoning_effort)
-    except LLMServiceError:
+    except (LLMServiceError, AIResourceLimitError):
         if report_job is None:
             raise
         # The job is already committed. Preserve its handle even if the second

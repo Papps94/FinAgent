@@ -6,6 +6,7 @@ from typing import Any, Protocol, Sequence
 
 from dotenv import load_dotenv
 from openai import OpenAI, OpenAIError
+from app.ai_limits import current_budget
 
 
 load_dotenv()
@@ -79,6 +80,9 @@ class OpenAIEmbeddingProvider:
         if any(not value.strip() for value in values):
             raise ValueError("Embedding inputs must not be empty")
 
+        budget = current_budget()
+        if budget is not None:
+            budget.before_call()
         try:
             response = self._client.embeddings.create(
                 model=self.model_name,
@@ -89,6 +93,8 @@ class OpenAIEmbeddingProvider:
         except OpenAIError as exc:
             logger.error("OpenAI embedding request failed (%s)", type(exc).__name__)
             raise EmbeddingServiceError("The embedding provider request failed") from exc
+        if budget is not None:
+            budget.record(response)
 
         ordered = sorted(response.data, key=lambda item: item.index)
         if len(ordered) != len(values):

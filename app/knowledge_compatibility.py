@@ -118,6 +118,49 @@ class CompatibilityResult(BaseModel):
     issues: tuple[CompatibilityIssue, ...] = ()
 
 
+def compatibility_issues_by_key(
+    result: CompatibilityResult,
+    inventory: StatementInventory,
+    mapping_run: ConceptMappingRun,
+) -> dict[tuple[str, int, FinancialConcept], list[str]]:
+    """Identify exact fact identities whose knowledge candidates need review.
+
+    All consumers use the same interpretation of bridge exclusions, including
+    ambiguous semantic alternatives that do not produce an eligible candidate.
+    """
+    from app.fact_repository import company_id_for_name
+
+    company_id = company_id_for_name(inventory.company)
+    issues: dict[tuple[str, int, FinancialConcept], list[str]] = defaultdict(list)
+    for candidate in getattr(result, "candidates", ()):
+        if not candidate.eligible:
+            issues[(company_id, candidate.fiscal_year, candidate.concept)].extend(
+                candidate.exclusion_issues or ("candidate_not_verified",)
+            )
+    mappings = {item.reported_measure_id: item
+                for item in getattr(mapping_run, "mappings", ())}
+    measures = {item.reported_measure_id: item
+                for item in getattr(inventory, "measures", ())}
+    for issue in result.issues:
+        concepts = [issue.concept_id] if issue.concept_id else []
+        mapping = mappings.get(issue.reported_measure_id)
+        if issue.code == "mapping_ambiguous" and mapping is not None:
+            concepts.extend(mapping.alternative_concept_ids)
+        measure = measures.get(issue.reported_measure_id)
+        years = ([issue.fiscal_year] if issue.fiscal_year is not None else
+                 [value.fiscal_year for value in measure.values] if measure else
+                 [inventory.reporting_year])
+        for concept_id in concepts:
+            resolved = _CONCEPT_COMPATIBILITY.get(concept_id or "")
+            concept = (resolved[0] if resolved else
+                       FinancialConcept(concept_id)
+                       if concept_id in FinancialConcept._value2member_map_ else None)
+            if concept is not None:
+                for year in years:
+                    issues[(company_id, year, concept)].append(issue.code)
+    return {key: list(dict.fromkeys(values)) for key, values in issues.items()}
+
+
 def _fact_id(mapping_id: str, reported_value_id: str) -> str:
     return str(
         uuid.uuid5(

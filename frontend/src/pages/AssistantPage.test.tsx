@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { askQuestion, createConversation, deleteConversation, getConversation, getFinancialReport, getModelCatalog, listConversations, renameConversation, selectConversationModel } from "../api";
+import { ApiError, askQuestion, createConversation, deleteConversation, getConversation, getFinancialReport, getModelCatalog, listConversations, renameConversation, selectConversationModel } from "../api";
 import type { ConversationTurn, FinancialReportJob } from "../types";
 import { AssistantPage } from "./AssistantPage";
 
-vi.mock("../api", () => ({ askQuestion: vi.fn(), createConversation: vi.fn(),
+vi.mock("../api", async (importOriginal) => ({ ApiError: (await importOriginal<typeof import("../api")>()).ApiError,
+  askQuestion: vi.fn(), createConversation: vi.fn(),
   listConversations: vi.fn(), getConversation: vi.fn(), renameConversation: vi.fn(),
   deleteConversation: vi.fn(), getFinancialReport: vi.fn(),
   getDocuments: vi.fn().mockResolvedValue([]),
@@ -218,5 +219,23 @@ describe("AssistantPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "New Chat" }));
     await waitFor(() => expect(createConversation).toHaveBeenCalled());
     vi.mocked(window.confirm).mockRestore();
+  });
+
+  it("keeps the draft editable when the server rejects a question-size limit", async () => {
+    vi.mocked(listConversations).mockResolvedValue([saved]);
+    vi.mocked(getConversation).mockResolvedValue({ ...saved, messages: [] });
+    vi.mocked(askQuestion).mockRejectedValue(new ApiError("Question is too long; shorten it and try again", 413));
+    render(<AssistantPage turns={[]} onTurnsChange={vi.fn()}
+      activeConversationId="session-1" onActiveConversationChange={vi.fn()}
+      onSourcesReceived={vi.fn()} />);
+    const input = screen.getByRole("textbox", { name: "Question for FinAgent" }) as HTMLTextAreaElement;
+    await waitFor(() => expect(input).not.toHaveProperty("disabled", true));
+    fireEvent.change(input, { target: { value: "A very long financial question" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+    expect(await screen.findByText("Request limit reached")).toBeTruthy();
+    expect(screen.getByText("Question is too long; shorten it and try again")).toBeTruthy();
+    expect(input.value).toBe("A very long financial question");
+    fireEvent.click(screen.getByRole("button", { name: "Edit question" }));
+    expect(input.value).toBe("A very long financial question");
   });
 });

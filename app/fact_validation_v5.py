@@ -19,6 +19,7 @@ import re
 from typing import Any, Protocol, Sequence
 
 from openai import OpenAI, OpenAIError
+from app.ai_limits import budgeted_parse
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -292,7 +293,7 @@ class OpenAISemanticFactExtractor:
             ],
         }
         try:
-            response = self._client.responses.parse(
+            response = budgeted_parse(self._client,
                 model=self.model_name,
                 instructions=SEMANTIC_EXTRACTION_INSTRUCTIONS,
                 input=json.dumps(payload, ensure_ascii=False),

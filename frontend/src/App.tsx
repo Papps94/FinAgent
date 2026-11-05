@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { getCompanyCatalog, getHealth } from "./api";
+import { getAuthSession, getCompanyCatalog, getHealth, signOut } from "./api";
 import { AppShell } from "./components/AppShell";
+import { LoginGate } from "./components/LoginGate";
 import { AssistantPage } from "./pages/AssistantPage";
 import { CompaniesPage } from "./pages/CompaniesPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -53,6 +54,9 @@ export default function App() {
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
+  const [authState, setAuthState] = useState<"checking" | "open" | "signed_out" | "error">("checking");
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const loadBackendData = useCallback(async () => {
     setCompaniesLoading(true);
@@ -72,9 +76,45 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadBackendData();
+  const checkAuth = useCallback(async () => {
+    setAuthState("checking");
+    setAuthError(null);
+    try {
+      const session = await getAuthSession();
+      setAuthEnabled(session.enabled);
+      setAuthState(session.authenticated ? "open" : "signed_out");
+      if (session.authenticated) void loadBackendData();
+    } catch (caught) {
+      setAuthError(caught instanceof Error ? caught.message : "Could not reach FinAgent.");
+      setAuthState("error");
+    }
   }, [loadBackendData]);
+
+  useEffect(() => { void checkAuth(); }, [checkAuth]);
+  useEffect(() => {
+    const expired = () => {
+      setAuthState("signed_out");
+      setTurns([]);
+      setDocuments([]);
+      setCompanies([]);
+      setActiveConversationId(null);
+    };
+    window.addEventListener("finagent:session-expired", expired);
+    return () => window.removeEventListener("finagent:session-expired", expired);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await signOut();
+      setAuthState("signed_out");
+      setTurns([]);
+      setDocuments([]);
+      setCompanies([]);
+      setActiveConversationId(null);
+    } catch (caught) {
+      setAuthError(caught instanceof Error ? caught.message : "Could not sign out safely.");
+    }
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -89,8 +129,19 @@ export default function App() {
     [backendStatus],
   );
 
+  if (authState === "checking") {
+    return <div role="status" className="grid min-h-screen place-items-center bg-ink-950 text-sm text-white">Checking private workspace…</div>;
+  }
+  if (authState !== "open") {
+    return <LoginGate connectionError={authState === "error" ? authError : null}
+      onRetry={() => void checkAuth()} onSignedIn={() => {
+        setAuthState("open");
+        void loadBackendData();
+      }} />;
+  }
+
   return (
-    <AppShell backendStatus={shell.backendStatus}>
+    <AppShell backendStatus={shell.backendStatus} onSignOut={authEnabled ? () => void handleSignOut() : undefined}>
       <Routes>
         <Route
           path="/"

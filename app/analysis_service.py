@@ -25,12 +25,12 @@ from app.analysis_models import (
 from app.fact_repository import FactRepository, FactResolution
 from app.financial_facts import (
     AccountingBasis,
-    AttributionScope,
     ConsolidationScope,
     DataStatus,
     FinancialConcept,
     FinancialFact,
     SourceProvenance,
+    EXPECTED_ATTRIBUTION,
 )
 from app.financial_metrics import (
     MetricName,
@@ -92,17 +92,7 @@ _MEASURE_LABELS = {
     AnalysisMeasure.OPERATING_CASH_FLOW_MARGIN: "Operating cash flow margin",
 }
 
-_EXPECTED_ATTRIBUTION = {
-    FinancialConcept.REVENUE: AttributionScope.NOT_APPLICABLE,
-    FinancialConcept.OPERATING_PROFIT: AttributionScope.NOT_APPLICABLE,
-    FinancialConcept.NET_INCOME: AttributionScope.OWNERS_OF_PARENT,
-    FinancialConcept.TOTAL_ASSETS: AttributionScope.TOTAL,
-    FinancialConcept.TOTAL_EQUITY: AttributionScope.TOTAL,
-    FinancialConcept.EQUITY_ATTRIBUTABLE_TO_OWNERS: AttributionScope.OWNERS_OF_PARENT,
-    FinancialConcept.CURRENT_ASSETS: AttributionScope.TOTAL,
-    FinancialConcept.CURRENT_LIABILITIES: AttributionScope.TOTAL,
-    FinancialConcept.OPERATING_CASH_FLOW: AttributionScope.TOTAL,
-}
+_EXPECTED_ATTRIBUTION = EXPECTED_ATTRIBUTION
 
 _STATUS_PRIORITY = {
     DataStatus.INVALID: 4,

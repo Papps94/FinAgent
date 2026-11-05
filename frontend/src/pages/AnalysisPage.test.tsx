@@ -10,7 +10,8 @@ import type {
 } from "../types";
 import { AnalysisPage } from "./AnalysisPage";
 
-vi.mock("../api", () => ({
+vi.mock("../api", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("../api")>()).ApiError,
   createAnalysisRun: vi.fn(),
   getAnalysisRun: vi.fn(),
   getAnalysisOptions: vi.fn(),
@@ -195,6 +196,8 @@ afterEach(cleanup);
 
 describe("AnalysisPage", () => {
   beforeEach(() => {
+    window.localStorage.clear();
+    vi.clearAllMocks();
     vi.mocked(getAnalysisStatements).mockResolvedValue({ statements: [] });
     vi.mocked(getAnalysisOptions).mockResolvedValue(options);
     vi.mocked(createAnalysisRun).mockResolvedValue(completedRun());
@@ -392,5 +395,43 @@ describe("AnalysisPage", () => {
     expect(screen.getByText("Backend is offline.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Retry/ }));
     await waitFor(() => expect(getAnalysisOptions).toHaveBeenCalledTimes(2));
+  });
+
+  it("recovers an active run after a reload without submitting another job", async () => {
+    const id = "12345678-1234-4123-8123-123456789abc";
+    const queued = { ...completedRun(), run_id: id, status: "mapping" as const, result: null };
+    window.localStorage.setItem("finagent.analysis.last_run.v1", id);
+    vi.mocked(getAnalysisRun).mockResolvedValueOnce(queued).mockResolvedValueOnce({ ...completedRun(), run_id: id });
+    const view = render(<AnalysisPage />);
+    expect(await screen.findByText(/Resuming saved run.*Mapping reported measures/)).toBeTruthy();
+    expect(await screen.findByText("Key performance indicators", {}, { timeout: 3000 })).toBeTruthy();
+    expect(createAnalysisRun).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("finagent.analysis.last_run.v1")).toBe(id);
+    view.unmount();
+    render(<AnalysisPage />);
+    expect(await screen.findByText("Key performance indicators")).toBeTruthy();
+    expect(createAnalysisRun).not.toHaveBeenCalled();
+  });
+
+  it("keeps a saved run for reconnect after a progress request fails", async () => {
+    const id = "12345678-1234-4123-8123-123456789abc";
+    window.localStorage.setItem("finagent.analysis.last_run.v1", id);
+    vi.mocked(getAnalysisRun).mockRejectedValueOnce(new Error("Network unavailable"))
+      .mockResolvedValueOnce({ ...completedRun(), run_id: id });
+    render(<AnalysisPage />);
+    expect(await screen.findByText("Network unavailable")).toBeTruthy();
+    expect(window.localStorage.getItem("finagent.analysis.last_run.v1")).toBe(id);
+    fireEvent.click(screen.getByRole("button", { name: /Retry/ }));
+    expect(await screen.findByText("Key performance indicators")).toBeTruthy();
+    expect(createAnalysisRun).not.toHaveBeenCalled();
+  });
+
+  it("clears a deleted saved run without starting another analysis", async () => {
+    window.localStorage.setItem("finagent.analysis.last_run.v1", "12345678-1234-4123-8123-123456789abc");
+    vi.mocked(getAnalysisRun).mockRejectedValueOnce(new Error("Analysis run not found"));
+    render(<AnalysisPage />);
+    expect(await screen.findByText("Analysis run not found")).toBeTruthy();
+    expect(window.localStorage.getItem("finagent.analysis.last_run.v1")).toBeNull();
+    expect(createAnalysisRun).not.toHaveBeenCalled();
   });
 });

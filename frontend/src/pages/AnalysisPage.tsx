@@ -5,9 +5,10 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  ApiError,
   createAnalysisRun,
   getAnalysisOptions,
   getCompanyCatalog,
@@ -41,6 +42,24 @@ const DEFAULT_ANALYSIS_MEASURES: AnalysisMeasure[] = [
   "revenue_growth",
   "net_margin",
 ];
+const LAST_RUN_KEY = "finagent.analysis.last_run.v1";
+const POLL_INTERVAL_MS = 1200;
+
+function savedRunId(): string | null {
+  try {
+    const id = window.localStorage.getItem(LAST_RUN_KEY);
+    return id && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveRunId(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(LAST_RUN_KEY, id);
+    else window.localStorage.removeItem(LAST_RUN_KEY);
+  } catch { /* Storage may be disabled; the current run still works. */ }
+}
 
 export function AnalysisPage() {
   const query = window.location.search;
@@ -62,15 +81,43 @@ export function AnalysisPage() {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [highlightedSource, setHighlightedSource] = useState<string | null>(null);
   const [view, setView] = useState("Overview");
+  const [pollNotice, setPollNotice] = useState<string | null>(null);
+  const [resumingRun, setResumingRun] = useState(false);
+  const pollGeneration = useRef(0);
+  const recoveryStarted = useRef(false);
 
-  const finishRun = useCallback(async (initial: AnalysisRun) => {
+  useEffect(() => () => { pollGeneration.current += 1; }, []);
+
+  const finishRun = useCallback(async (initial: AnalysisRun, generation: number) => {
     let run = initial;
+    saveRunId(run.run_id);
+    if (generation !== pollGeneration.current) return;
     setActiveRun(run);
+    let failures = 0;
     while (run.status !== "completed" && run.status !== "partial" && run.status !== "failed") {
-      await new Promise((resolve) => window.setTimeout(resolve, 350));
-      run = await getAnalysisRun(run.run_id);
+      await new Promise((resolve) => window.setTimeout(resolve, POLL_INTERVAL_MS * Math.min(4, 2 ** failures)));
+      if (generation !== pollGeneration.current) return;
+      try {
+        run = await getAnalysisRun(run.run_id);
+        failures = 0;
+        setPollNotice(null);
+      } catch (caught) {
+        if (generation !== pollGeneration.current) return;
+        if (caught instanceof ApiError && caught.status === 404) {
+          saveRunId(null);
+          setActiveRun(null);
+          throw new Error("This analysis run is no longer available. Run Analysis to start a new one.");
+        }
+        failures += 1;
+        setPollNotice("Connection interrupted. Retrying this analysis run without starting another one.");
+        if (failures >= 3) throw new Error("Could not check analysis progress. Retry to reconnect to this same run.");
+        continue;
+      }
+      if (generation !== pollGeneration.current) return;
       setActiveRun(run);
     }
+    if (generation !== pollGeneration.current) return;
+    setPollNotice(null);
     if (run.status === "failed" || !run.result) {
       throw new Error(run.error_message || "Could not generate the analysis safely.");
     }
@@ -88,6 +135,9 @@ export function AnalysisPage() {
   ) => {
     if (companyIds.length === 0 || fiscalYears.length === 0 || measures.length === 0) return;
     setAnalysisLoading(true);
+    const generation = ++pollGeneration.current;
+    setResumingRun(false);
+    setPollNotice(null);
     setError(null);
     setRunNotice(null);
     try {
@@ -98,27 +148,59 @@ export function AnalysisPage() {
         accounting_basis: "ifrs",
         consolidation_scope: "consolidated",
       });
-      await finishRun(run);
+      await finishRun(run, generation);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not generate the analysis.");
+      if (generation === pollGeneration.current) setError(caught instanceof Error ? caught.message : "Could not generate the analysis.");
     } finally {
-      setAnalysisLoading(false);
+      if (generation === pollGeneration.current) setAnalysisLoading(false);
     }
   }, [finishRun]);
 
   const retryIncompleteRun = useCallback(async () => {
     if (!activeRun || !["failed", "partial"].includes(activeRun.status)) return;
     setAnalysisLoading(true);
+    const generation = ++pollGeneration.current;
+    setResumingRun(false);
+    setPollNotice(null);
     setError(null);
     setRunNotice(null);
     try {
-      await finishRun(await retryAnalysisRun(activeRun.run_id));
+      await finishRun(await retryAnalysisRun(activeRun.run_id), generation);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not retry the analysis.");
+      if (generation === pollGeneration.current) setError(caught instanceof Error ? caught.message : "Could not retry the analysis.");
     } finally {
-      setAnalysisLoading(false);
+      if (generation === pollGeneration.current) setAnalysisLoading(false);
     }
   }, [activeRun, finishRun]);
+
+  const reconnectRun = useCallback(async (runId: string, recovered = false) => {
+    const generation = ++pollGeneration.current;
+    setAnalysisLoading(true);
+    setResumingRun(recovered);
+    setError(null);
+    setPollNotice(null);
+    try {
+      const run = await getAnalysisRun(runId);
+      if (generation !== pollGeneration.current) return;
+      setSelectedCompanies(run.request.company_ids);
+      setSelectedYears(run.request.fiscal_years);
+      setSelectedMeasures(run.request.metrics ?? DEFAULT_ANALYSIS_MEASURES);
+      await finishRun(run, generation);
+    } catch (caught) {
+      if (generation !== pollGeneration.current) return;
+      const message = caught instanceof Error ? caught.message : "Could not restore the analysis run.";
+      if ((caught instanceof ApiError && caught.status === 404) || message.toLowerCase().includes("not found")) {
+        saveRunId(null);
+        setActiveRun(null);
+      }
+      setError(message);
+    } finally {
+      if (generation === pollGeneration.current) {
+        setAnalysisLoading(false);
+        setResumingRun(false);
+      }
+    }
+  }, [finishRun]);
 
   const loadOptions = useCallback(async () => {
     setOptionsLoading(true);
@@ -149,6 +231,12 @@ export function AnalysisPage() {
   useEffect(() => {
     void loadOptions();
   }, [loadOptions]);
+  useEffect(() => {
+    if (!options || recoveryStarted.current) return;
+    recoveryStarted.current = true;
+    const id = savedRunId();
+    if (id) void reconnectRun(id, true);
+  }, [options, reconnectRun]);
   useEffect(() => { void getCompanyCatalog().then((items) => { setCoverage(items); setCoverageStatus("ready"); })
     .catch(() => setCoverageStatus("error")); }, []);
 
@@ -238,6 +326,8 @@ export function AnalysisPage() {
               onClick={() => (
                 activeRun?.status === "failed" || activeRun?.status === "partial"
                   ? void retryIncompleteRun()
+                  : savedRunId()
+                  ? void reconnectRun(savedRunId()!)
                   : options
                   ? void runAnalysis(selectedCompanies, selectedYears, selectedMeasures)
                   : void loadOptions()
@@ -252,9 +342,10 @@ export function AnalysisPage() {
         {analysisLoading && activeRun && (
           <ResolutionState
             kind="loading"
-            message={analysisRunMessage(activeRun.status)}
+            message={`${resumingRun ? "Resuming saved run. " : ""}${analysisRunMessage(activeRun.status)}`}
           />
         )}
+        {analysisLoading && pollNotice && <ResolutionState kind="unavailable" message={pollNotice} />}
         {runNotice && !analysisLoading && (
           <ResolutionState kind="success" message={runNotice} />
         )}

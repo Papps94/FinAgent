@@ -29,6 +29,14 @@ class FactWriteLockBusyError(RuntimeError):
     """Raised so a worker can defer a job without marking it failed."""
 
 
+class NoExtractableTextError(RuntimeError):
+    """The PDF has no text that can be indexed without OCR."""
+
+
+class NoSearchableChunksError(RuntimeError):
+    """Extraction produced text, but chunking produced nothing searchable."""
+
+
 EmbeddingFactory = Callable[[], EmbeddingProvider]
 VectorStoreFactory = Callable[[], QdrantVectorStore]
 
@@ -71,15 +79,21 @@ class DocumentProcessor:
             document.reporting_year,
             document.document_type,
         )
+        self.store.update_counts(document.document_id, page_count=len(pages))
+        if not any(str(page.get("text") or "").strip() for page in pages):
+            temporary_pages.unlink(missing_ok=True)
+            raise NoExtractableTextError()
         job.pages_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_pages.replace(job.pages_path)
-        self.store.update_counts(document.document_id, page_count=len(pages))
 
         self.store.set_status(document.document_id, DocumentStatus.CHUNKING)
         temporary_chunks = _atomic_target(job.chunks_path)
         chunks = chunk_jsonl(job.pages_path, temporary_chunks)
-        temporary_chunks.replace(job.chunks_path)
         self.store.update_counts(document.document_id, chunk_count=len(chunks))
+        if not chunks:
+            temporary_chunks.unlink(missing_ok=True)
+            raise NoSearchableChunksError()
+        temporary_chunks.replace(job.chunks_path)
 
         self.store.set_status(document.document_id, DocumentStatus.INDEXING)
         embedding_provider = self.embedding_factory()
@@ -107,6 +121,8 @@ def register_existing_reports(
             pages = load_page_records(pages_path)
             chunks = load_chunks(chunks_path)
             facts = load_fact_records(facts_path)
+            if not chunks or not any(str(page.get("text") or "").strip() for page in pages):
+                continue
             first = pages[0]
             company = str(first["company"])
             year = int(first["reporting_year"])

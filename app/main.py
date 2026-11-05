@@ -8,8 +8,10 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
+import hmac
 
 from app.analysis_models import (
     AnalysisCompanyOption,
@@ -59,12 +61,16 @@ from app.rag import (
     RAGModelUnavailableError,
     answer_question as answer_with_rag,
 )
+from app.ai_limits import AIConcurrencyGate, AIResourceLimitError, request_budget, threshold
+from app.auth import (AuthConfig, SESSION_TTL_SECONDS, auth_store, csrf_token,
+                      verify_password)
 
 MAX_UPLOAD_BYTES = int(os.getenv("FINAGENT_MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))
 document_manager = DocumentManager.from_environment()
 analysis_manager = AnalysisManager.from_environment()
 report_manager = ReportManager.from_environment()
 conversation_store = ConversationStore()
+chat_gate = AIConcurrencyGate(threshold("FINAGENT_CHAT_MAX_CONCURRENT_REQUESTS", 3, maximum=32))
 
 
 def get_conversation_store() -> ConversationStore:
@@ -73,6 +79,9 @@ def get_conversation_store() -> ConversationStore:
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
+    config = AuthConfig.from_environment()  # Fail closed on production misconfiguration.
+    if config.enabled:
+        auth_store(str(config.database_path))
     document_manager.start()
     analysis_manager.start()
     report_manager.start()
@@ -104,6 +113,86 @@ app = FastAPI(
     version="0.3.0",
     lifespan=lifespan,
 )
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=1024)
+
+
+def _session_payload(request: Request) -> dict[str, bool | str | None]:
+    config = AuthConfig.from_environment()
+    if not config.enabled:
+        return {"enabled": False, "authenticated": True, "csrf_token": None}
+    token = request.cookies.get(config.cookie_name)
+    if not auth_store(str(config.database_path)).valid(token):
+        return {"enabled": True, "authenticated": False, "csrf_token": None}
+    return {"enabled": True, "authenticated": True,
+            "csrf_token": csrf_token(config.session_secret, token)}
+
+
+@app.middleware("http")
+async def protect_private_api(request: Request, call_next):
+    config = AuthConfig.from_environment()
+    def deny(message: str, code: int) -> JSONResponse:
+        return JSONResponse({"detail": message}, status_code=code,
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return deny("Cross-site requests are not allowed", 403)
+    if config.enabled and config.allowed_hosts and request.url.hostname.lower() not in config.allowed_hosts:
+        return deny("Host is not allowed", 400)
+    if (os.getenv("FINAGENT_ENV", "development").lower() == "production"
+            and request.url.path != "/health" and request.url.scheme != "https"):
+        return deny("HTTPS is required", 400)
+    if config.enabled and request.url.path not in {"/health", "/auth/session", "/auth/login"}:
+        token = request.cookies.get(config.cookie_name)
+        if not auth_store(str(config.database_path)).valid(token):
+            return deny("Sign in to continue", 401)
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            supplied = request.headers.get("X-CSRF-Token", "")
+            expected = csrf_token(config.session_secret, token)
+            if not hmac.compare_digest(supplied, expected):
+                return deny("Session verification failed; refresh and retry", 403)
+    response = await call_next(request)
+    if config.enabled:
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+@app.get("/auth/session")
+def auth_session(request: Request) -> dict[str, bool | str | None]:
+    return _session_payload(request)
+
+
+@app.post("/auth/login")
+def auth_login(payload: LoginRequest, request: Request, response: Response) -> dict[str, bool | str]:
+    config = AuthConfig.from_environment()
+    if not config.enabled:
+        raise HTTPException(status_code=404, detail="Authentication is not enabled locally")
+    store = auth_store(str(config.database_path))
+    client_id = request.client.host if request.client else "unknown"
+    if store.login_blocked(client_id):
+        raise HTTPException(status_code=429, detail="Too many sign-in attempts; try again later")
+    if not verify_password(payload.password, config.password_hash):
+        store.failed_login(client_id)
+        raise HTTPException(status_code=401, detail="Invalid password")
+    store.clear_failures(client_id)
+    token = store.create()
+    response.set_cookie(config.cookie_name, token, max_age=SESSION_TTL_SECONDS,
+                        secure=config.secure_cookie, httponly=True, samesite="lax", path="/")
+    return {"enabled": True, "authenticated": True,
+            "csrf_token": csrf_token(config.session_secret, token)}
+
+
+@app.post("/auth/logout", status_code=204)
+def auth_logout(request: Request, response: Response) -> None:
+    config = AuthConfig.from_environment()
+    if config.enabled:
+        auth_store(str(config.database_path)).revoke(request.cookies.get(config.cookie_name))
+        response.delete_cookie(config.cookie_name, path="/", secure=config.secure_cookie,
+                               httponly=True, samesite="lax")
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -381,9 +470,12 @@ def download_report(report_id: str,
 def resolve_analysis(request: AnalysisRequest) -> AnalysisResolutionResponse:
     """Explicitly resolve missing facts, then return refreshed deterministic analysis."""
     try:
-        result = resolve_and_analyze_financials(request)
+        with request_budget("analysis"):
+            result = resolve_and_analyze_financials(request)
     except AnalysisSelectionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AIResourceLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     return AnalysisResolutionResponse(
         analysis=result.response,
         extraction_triggered=result.extraction_triggered,
@@ -445,6 +537,8 @@ def select_conversation_model(conversation_id: str, request: ConversationModelUp
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ConversationNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Conversation not found") from exc
+    except ConversationConflictError as exc:
+        raise HTTPException(status_code=409, detail="Conversation has an active request; retry shortly") from exc
 
 
 @app.delete("/conversations/{conversation_id}", status_code=204)
@@ -454,6 +548,8 @@ def delete_conversation(conversation_id: str,
         store.delete(conversation_id)
     except ConversationNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Conversation not found") from exc
+    except ConversationConflictError as exc:
+        raise HTTPException(status_code=409, detail="Conversation has an active request; retry shortly") from exc
 
 
 @app.post("/ask", response_model=AskResponse, response_model_exclude_none=True)
@@ -461,14 +557,27 @@ def ask_question(request: AskRequest,
                  store: ConversationStore = Depends(get_conversation_store),
                  manager: ReportManager = Depends(get_report_manager)) -> AskResponse:
     """Answer using optional bounded session history; legacy calls stay stateless."""
+    if len(request.question) > threshold("FINAGENT_CHAT_MAX_QUESTION_CHARS", 12000,
+                                          minimum=256, maximum=100000):
+        raise HTTPException(status_code=413, detail="Question is too long; shorten it and try again")
+    try:
+        with chat_gate.enter(), request_budget("chat"):
+            return _ask_question_inner(request, store, manager)
+    except AIResourceLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+
+def _ask_question_inner(request: AskRequest, store: ConversationStore,
+                        manager: ReportManager) -> AskResponse:
+    turn_id: str | None = None
     try:
         if request.conversation_id is None:
             return answer_with_rag(request.question, report_manager=manager)
-        revision, history = store.snapshot(request.conversation_id)
-        model, effort = store.selected_settings(request.conversation_id)
+        turn_id, revision, history, model, effort = store.begin_turn(request.conversation_id)
         answer = answer_with_rag(request.question, history=history, report_manager=manager,
                                  model=model, reasoning_effort=effort)
-        store.append_exchange(request.conversation_id, revision, request.question, answer)
+        store.append_exchange(request.conversation_id, revision, request.question, answer,
+                              turn_id=turn_id)
         return answer.model_copy(update={"conversation_id": request.conversation_id})
     except ConversationNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Conversation not found") from exc
@@ -486,3 +595,6 @@ def ask_question(request: AskRequest,
             status_code=502,
             detail="The RAG service could not answer the request",
         ) from exc
+    finally:
+        if turn_id is not None and request.conversation_id is not None:
+            store.release_turn(request.conversation_id, turn_id)

@@ -23,6 +23,44 @@ The `/ask` endpoint lets the model select report search or validated financial
 tools, then returns an answer with structured source provenance when report
 evidence was used.
 
+## Private single-user web deployment preparation
+
+Local development remains unchanged: authentication is off unless explicitly
+enabled. For a private deployment set `FINAGENT_ENV=production`; this makes
+authentication mandatory and fails startup if the password hash, session
+secret, host allowlist, or secure-cookie setting is missing. Do not expose a
+development-mode backend to the network. Never commit `.env` (it is Git-ignored).
+
+1. Choose a unique password of at least 14 characters. Generate its salted
+   scrypt hash locally with `.venv\Scripts\python.exe -m app.auth hash-password`
+   (the command prompts without echoing the password). Put only the resulting
+   hash in `FINAGENT_AUTH_PASSWORD_HASH`.
+2. Generate an independent, random session secret of at least 32 characters
+   with a password manager and set `FINAGENT_AUTH_SESSION_SECRET`. Set
+   `FINAGENT_AUTH_ENABLED=true`, `FINAGENT_AUTH_SECURE_COOKIE=true`, and
+   `FINAGENT_ALLOWED_HOSTS` to the exact public hostname. Keep the auth SQLite
+   database under the private, persistent `data/state/` volume or set
+   `FINAGENT_AUTH_DB` to another protected path.
+3. Serve the React build and `/api` through one HTTPS origin. Terminate TLS at
+   a trusted reverse proxy, forward only the expected hostname, and bind the
+   FastAPI process to a private interface. Configure proxy headers only for
+   that trusted proxy. Do not use wildcard CORS or expose port 8000 publicly.
+   Back up the auth database with the rest of `data/state/` if preserving
+   active sessions matters; losing it signs the user out without deleting
+   financial data.
+
+The backend stores only SHA-256 hashes of 256-bit random session tokens in
+SQLite. Cookies are HttpOnly, SameSite=Lax, and Secure in production; sessions
+expire after seven days or 12 hours idle and can be revoked by signing out.
+Mutating requests require an in-memory CSRF token obtained after sign-in or
+from `GET /auth/session`. The frontend sends that token automatically, never
+stores it in local storage, and returns to sign-in when a session expires.
+Login attempts are limited to five failures per client address per 15 minutes.
+All API routes other than `/health`, `/auth/login`, and `/auth/session` require
+the session, including OpenAPI docs, PDF source files, analysis results, chat
+history, jobs, and report downloads. Sensitive responses are marked no-store.
+These controls are for one private user, not multi-tenant authorization.
+
 ## Project structure
 
 ```text
@@ -286,6 +324,58 @@ no migration of existing `facts.jsonl` or Qdrant data is required. Existing
 browser-only, unsaved chat turns cannot be recovered after an upgrade. Chat
 sessions are local and currently share the same access boundary as the API;
 deployments with multiple users need authentication before exposing history.
+
+### AI resource and cost safeguards
+
+FinAgent enforces server-owned limits; clients cannot raise them in a request.
+`/ask` accepts up to `FINAGENT_CHAT_MAX_QUESTION_CHARS=12000` characters and
+at most `FINAGENT_CHAT_MAX_CONCURRENT_REQUESTS=3` in-flight requests per
+backend process. Oversized questions return HTTP 413; a busy assistant or an
+exhausted AI budget returns HTTP 429 with a safe explanation. The Assistant
+keeps a rejected draft editable. These limits do not change financial facts.
+
+Each Responses API call has an explicit output ceiling, including reasoning
+tokens: `FINAGENT_CHAT_MAX_OUTPUT_TOKENS=8000` or
+`FINAGENT_REPORT_MAX_OUTPUT_TOKENS=16000`. A chat turn allows at most
+`FINAGENT_CHAT_MAX_MODEL_CALLS=32` and 160,000 *observed* total tokens by
+default (`FINAGENT_CHAT_MAX_TOTAL_TOKENS`). Report generation allows 48 calls
+and 600,000 observed tokens by default (`FINAGENT_REPORT_MAX_MODEL_CALLS`,
+`FINAGENT_REPORT_MAX_TOTAL_TOKENS`). Responses and OpenAI embedding usage are checked before the next
+call; missing usage is not treated as zero-cost billing, and the per-call
+ceiling plus bounded call count still apply. The chat tool ceiling is 8
+(`FINAGENT_CHAT_MAX_TOOL_EXECUTIONS`); deep research defaults to 14
+(`FINAGENT_DEEP_MAX_TOOL_EXECUTIONS`). The existing tool-output limits remain.
+These are ceilings, not spending guarantees: a call already made can consume
+tokens before usage is reported. See the [official OpenAI token-counting
+guidance](https://developers.openai.com/api/docs/guides/token-counting#understand-output-token-counts)
+for how output limits include non-visible tokens.
+
+The existing Financial Analysis extraction/mapping worker and explicit
+`/analysis/resolve` path use separate, generous structured-response limits:
+`FINAGENT_ANALYSIS_MAX_MODEL_CALLS=60`,
+`FINAGENT_ANALYSIS_MAX_OUTPUT_TOKENS=16000`, and
+`FINAGENT_ANALYSIS_MAX_TOTAL_TOKENS=600000`. If a background run reaches its
+budget, it fails safely and can be retried; existing verified knowledge is
+not changed by a limit error. Embedding calls in these workflows share their
+request's call and observed-token budget. Standalone indexing CLIs do not have
+an HTTP request budget; provider-level project spending limits remain advisable.
+
+The report queue accepts 20 active jobs by default
+(`FINAGENT_REPORT_MAX_ACTIVE_JOBS`). Equivalent queued or in-progress requests
+with the same effective model and effort reuse one durable report ID, even if
+submitted concurrently from chat and Reports. A completed report is not
+silently reused: submitting again generates a new artifact. The report worker
+already runs one job at a time per backend process. For multi-process or
+multi-host deployments, the chat concurrency gate is per process; use a
+single backend worker or add a shared admission controller before exposing
+the service at scale. Configure thresholds in `.env` and restart FastAPI.
+
+To rehearse private sign-in locally, set `FINAGENT_AUTH_ENABLED=true`,
+`FINAGENT_AUTH_SECURE_COOKIE=false`, a valid password hash and session secret,
+and `FINAGENT_ALLOWED_HOSTS=127.0.0.1,localhost`. Leave
+`FINAGENT_ENV=development`, restart FastAPI, then open the Vite frontend; its
+same-origin `/api` proxy carries the session cookie. Do not reuse the local
+insecure-cookie setting in production.
 
 ### Reversible agent tool-selection experiment
 

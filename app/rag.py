@@ -6,6 +6,7 @@ from app.embeddings import EmbeddingConfigurationError, EmbeddingProvider
 from app.llm import GeneratedAnswer, LLMConfigurationError, LLMModelUnavailableError, answer_with_tools
 from app.models import AskResponse
 from app.vector_store import QdrantVectorStore
+from app.ai_limits import AIResourceLimitError
 
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,8 @@ def answer_question(
         if _wants_deep_research(question, history) and answer_generator is answer_with_tools:
             kwargs["research_depth"] = "deep"
         generated: GeneratedAnswer = answer_generator(question, **kwargs)
+    except AIResourceLimitError:
+        raise
     except (LLMConfigurationError, EmbeddingConfigurationError) as exc:
         raise RAGConfigurationError("Answer service is not configured") from exc
     except LLMModelUnavailableError as exc:

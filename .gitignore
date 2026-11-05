@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+/.pytest*/
 .venv/
 venv/
 .env
@@ -10,4 +11,6 @@ frontend/.tmp/
 data/state/
 data/reports/
 tmp/pdfs/
+/tmp/
+/output/
 experiments/llamaindex/storage/

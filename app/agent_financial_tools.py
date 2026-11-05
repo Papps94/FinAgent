@@ -16,80 +16,34 @@ from app.accounting_basis_models import AccountingBasisQualification
 from app.analysis_models import AnalysisRequest
 from app.analysis_service import analyze_financials
 from app.concept_models import ConceptMappingRun
-from app.fact_repository import FactRepository, FactResolution, company_id_for_name
-from app.fact_store import FactVerificationStatus
+from app.fact_repository import FactRepository, company_id_for_name
 from app.financial_facts import AccountingBasis, ConsolidationScope, DataStatus, FinancialConcept, FinancialFact
 from app.financial_metrics import METRIC_DEFINITIONS, MetricName
 from app import financial_metrics
-from app.knowledge_compatibility import convert_mapping_run_to_financial_facts
+from app.knowledge_compatibility import (
+    compatibility_issues_by_key, convert_mapping_run_to_financial_facts,
+)
+from app.knowledge_fallback import CompatibleFinancialRepository
 from app.statement_extraction import DEFAULT_KNOWLEDGE_DATABASE
 from app.statement_models import (ReportedAccountingBasis, ReportedConsolidationScope,
                                   StatementInventory, UnitKind, ValidationStatus)
 
 
-class KnowledgeSnapshot:
-    """One request-scoped view; knowledge and v4 are never blended for a company."""
+class KnowledgeSnapshot(CompatibleFinancialRepository):
+    """One request-scoped view using the shared exact-fact fallback policy."""
 
     def __init__(self, inventories: list[StatementInventory], facts: list[FinancialFact],
                  issues: dict[tuple[str, int, FinancialConcept], list[str]],
                  production: FactRepository | None = None,
                  qualifications: dict[str, AccountingBasisQualification] | None = None) -> None:
         self.inventories = inventories
-        self.facts = facts
-        self.issues = issues
-        self.production = production or FactRepository()
         self.qualifications = qualifications or {}
-        self.by_key: dict[tuple[str, int, FinancialConcept], list[FinancialFact]] = defaultdict(list)
-        self.knowledge_companies = {company_id_for_name(item.company) for item in inventories}
-        for fact in facts:
-            self.by_key[(company_id_for_name(fact.company), fact.fiscal_period.fiscal_year, fact.concept)].append(fact)
-
-    def coverage(self) -> dict[str, tuple[str, list[int]]]:
-        coverage = dict(self.production.coverage())
+        coverage: dict[str, tuple[str, list[int]]] = {}
         for item in self.inventories:
             key = company_id_for_name(item.company)
             name, years = coverage.get(key, (item.company, []))
             coverage[key] = (name, sorted(set(years) | {item.reporting_year}))
-        return coverage
-
-    def origin(self, company_id: str) -> str:
-        return "sqlite_knowledge" if company_id in self.knowledge_companies else "v4_fallback"
-
-    def resolve(self, company_id: str, fiscal_year: int, concept: FinancialConcept, *,
-                accounting_basis: AccountingBasis, consolidation_scope: ConsolidationScope) -> FactResolution:
-        if company_id not in self.knowledge_companies:
-            return self.production.resolve(company_id, fiscal_year, concept,
-                                           accounting_basis=accounting_basis,
-                                           consolidation_scope=consolidation_scope)
-        key = (company_id, fiscal_year, concept)
-        candidates = [fact for fact in self.by_key.get(key, ())
-                      if fact.accounting_basis == accounting_basis
-                      and fact.consolidation_scope == consolidation_scope
-                      and fact.status == DataStatus.AVAILABLE]
-        if not candidates:
-            reasons = tuple(self.issues.get(key, ())) or ("no verified SQLite mapping",)
-            status = (DataStatus.AMBIGUOUS if any("ambiguous" in reason or "conflict" in reason
-                                                  for reason in reasons) else DataStatus.MISSING)
-            return FactResolution(status, None, None, reasons)
-        identities = {(fact.normalized_value(), fact.currency, fact.attribution_scope,
-                       fact.fiscal_period) for fact in candidates}
-        if len(identities) != 1:
-            return FactResolution(DataStatus.AMBIGUOUS, None, None,
-                                  ("verified SQLite mappings conflict",))
-        candidate = sorted(candidates, key=lambda fact: (
-            fact.source_document_year == fiscal_year, fact.source_document_year, fact.fact_id
-        ), reverse=True)[0]
-        old = self.production.resolve(company_id, fiscal_year, concept,
-                                      accounting_basis=accounting_basis,
-                                      consolidation_scope=consolidation_scope)
-        if old.status == DataStatus.AVAILABLE and old.fact is not None and (
-            old.fact.normalized_value(), old.fact.currency, old.fact.attribution_scope,
-            old.fact.fiscal_period
-        ) != (candidate.normalized_value(), candidate.currency, candidate.attribution_scope,
-              candidate.fiscal_period):
-            return FactResolution(DataStatus.AMBIGUOUS, None, None,
-                                  ("SQLite and v4 verified facts conflict",))
-        return FactResolution(DataStatus.AVAILABLE, candidate, FactVerificationStatus.VERIFIED)
+        super().__init__(production or FactRepository(), facts, coverage, issues)
 
 
 def load_snapshot(database: Path = DEFAULT_KNOWLEDGE_DATABASE,
@@ -134,24 +88,10 @@ def load_snapshot(database: Path = DEFAULT_KNOWLEDGE_DATABASE,
                 inventory, mapping, accounting_basis_qualification=qualification
             )
             facts.extend(converted.facts)
-            for issue in converted.issues:
-                relevant_concepts = ([issue.concept_id] if issue.concept_id else [])
-                if issue.code == "mapping_ambiguous" and issue.reported_measure_id:
-                    source_mapping = next((item for item in mapping.mappings
-                                           if item.reported_measure_id == issue.reported_measure_id), None)
-                    if source_mapping:
-                        relevant_concepts.extend(source_mapping.alternative_concept_ids)
-                measure = next((item for item in inventory.measures
-                                if item.reported_measure_id == issue.reported_measure_id), None)
-                years = ([issue.fiscal_year] if issue.fiscal_year else
-                         [value.fiscal_year for value in measure.values] if measure else
-                         [inventory.reporting_year])
-                for concept_id in relevant_concepts:
-                    if concept_id in FinancialConcept._value2member_map_:
-                        for year in years:
-                            key = (company_id_for_name(inventory.company), year,
-                                   FinancialConcept(concept_id))
-                            issues[key].append(issue.code)
+            for key, values in compatibility_issues_by_key(
+                converted, inventory, mapping
+            ).items():
+                issues[key].extend(values)
     finally:
         connection.close()
     return KnowledgeSnapshot(list(latest.values()), facts, issues, production,
@@ -193,12 +133,13 @@ def get_validated_measures(company_id: str, fiscal_years: list[int],
             resolution = view.resolve(company_id, year, concept,
                                       accounting_basis=AccountingBasis.IFRS,
                                       consolidation_scope=ConsolidationScope.CONSOLIDATED)
+            origin = view.origin_for(company_id, year, concept)
             results.append({"concept": concept.value, "fiscal_year": year,
                             "status": resolution.status.value,
                             "availability": _availability(resolution.status, resolution.issues),
                             "verification_status": resolution.verification_status.value if resolution.verification_status else None,
-                            "origin": view.origin(company_id),
-                            "fact": _fact_payload(resolution.fact, view.origin(company_id))
+                            "origin": origin,
+                            "fact": _fact_payload(resolution.fact, origin)
                             if resolution.status == DataStatus.AVAILABLE and resolution.fact else None,
                             "issues": list(resolution.issues)})
     return {"company_id": company_id, "measures": results}
@@ -246,8 +187,8 @@ def compare_financial_periods(company_id: str, prior_year: int, current_year: in
                    and prior_value is not None and prior_value > 0 else None)
         changes.append({
             "concept": concept.value, "status": status,
-            "prior": _fact_payload(facts[0], view.origin(company_id)) if facts[0] else None,
-            "current": _fact_payload(facts[1], view.origin(company_id)) if facts[1] else None,
+            "prior": _fact_payload(facts[0], view.origin_for(company_id, prior_year, concept)) if facts[0] else None,
+            "current": _fact_payload(facts[1], view.origin_for(company_id, current_year, concept)) if facts[1] else None,
             "absolute_change": (str(facts[1].value - facts[0].value)
                                 if delta is not None else None),
             "absolute_change_normalized": str(delta) if delta is not None else None,
@@ -439,16 +380,21 @@ def calculate_financial_ratio(company_id: str, fiscal_year: int, metric_name: Me
         input_details.append({"name": requirement.name, "concept": requirement.concept.value,
                               "fiscal_year": year, "status": resolved.status.value,
                               "availability": _availability(resolved.status, resolved.issues),
+                              "origin": view.origin_for(company_id, year, requirement.concept),
                               "issues": list(resolved.issues)})
     result = _METRIC_FUNCTIONS[metric_name](*inputs)
+    input_origins = {item["origin"] for item in input_details if item["status"] == "available"}
     return {"company_id": company_id, "fiscal_year": fiscal_year,
-            "origin": view.origin(company_id), "metric_name": metric_name.value,
+            "origin": "mixed" if len(input_origins) > 1 else
+                      next(iter(input_origins), "unavailable"),
+            "metric_name": metric_name.value,
             "status": result.status.value, "value": str(result.value) if result.value is not None else None,
             "unit": result.unit, "formula": result.formula,
             "formula_version": result.formula_version,
             "input_fact_ids": list(result.input_fact_ids),
             "inputs": input_details,
-            "issues": [issue.code.value for issue in result.issues],
+            "issues": [issue.code.value for issue in result.issues]
+                      + (["mixed_data_origins"] if len(input_origins) > 1 else []),
             "provenance": [source.model_dump(mode="json") for source in result.provenance]}
 
 

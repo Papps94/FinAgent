@@ -1,6 +1,6 @@
 """Read cached validated financial knowledge for reports; never extract or map."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 import os
 from pathlib import Path
 
@@ -8,9 +8,12 @@ from app.analysis_models import AnalysisRequest, AnalysisResponse, AnalysisWarni
 from app.document_store import DocumentJobStore
 from app.analysis_service import analyze_financials
 from app.fact_repository import FactRepository, company_id_for_name
+from app.financial_facts import FinancialConcept
 from app.financial_knowledge_store import FinancialKnowledgeStore
 from app.knowledge_analysis import _CompatibleRepository
-from app.knowledge_compatibility import convert_mapping_run_to_financial_facts
+from app.knowledge_compatibility import (
+    compatibility_issues_by_key, convert_mapping_run_to_financial_facts,
+)
 from app.statement_extraction import DEFAULT_KNOWLEDGE_DATABASE
 
 
@@ -62,6 +65,7 @@ def prepare_report_analysis(
 
     facts = []
     issues = []
+    knowledge_issues: dict[tuple[str, int, FinancialConcept], list[str]] = defaultdict(list)
     for (company_id, year, statement_type), (inventory, run) in sorted(
         latest.items(), key=lambda item: (item[0][0], item[0][1], item[0][2].value)
     ):
@@ -72,6 +76,10 @@ def prepare_report_analysis(
             inventory, run, accounting_basis_qualification=qualification,
         )
         facts.extend(converted.facts)
+        for key, values in compatibility_issues_by_key(
+            converted, inventory, run
+        ).items():
+            knowledge_issues[key].extend(values)
         for code, count in Counter(issue.code for issue in converted.issues).items():
             issues.append(AnalysisWarning(
                 code="knowledge_report_exclusion",
@@ -79,7 +87,8 @@ def prepare_report_analysis(
                 company_id=company_id, fiscal_year=year,
             ))
 
-    repository = _CompatibleRepository(production, tuple(facts), coverage)
+    repository = _CompatibleRepository(production, tuple(facts), coverage,
+                                       knowledge_issues)
     response = analyze_financials(request, repository=repository)
     warnings = [*response.warnings, *issues]
     for company_id, year, concept in sorted(
@@ -96,4 +105,17 @@ def prepare_report_analysis(
             code="knowledge_v4_conflict", company_id=company_id, fiscal_year=year,
             message=f"{concept.value.replace('_', ' ').title()} is unavailable because knowledge and v4 verified facts conflict.",
         ))
+    for company_id, year, concept in sorted(
+        repository.blocked_fallbacks, key=lambda item: (item[0], item[1], item[2].value)
+    ):
+        warnings.append(AnalysisWarning(
+            code="knowledge_fallback_blocked", company_id=company_id, fiscal_year=year,
+            message=f"{concept.value.replace('_', ' ').title()} is unavailable: an unresolved SQLite candidate requires review; a v4 value was not substituted.",
+        ))
+    for company_id in request.company_ids:
+        if repository.origin(company_id) == "mixed":
+            warnings.append(AnalysisWarning(
+                code="mixed_data_origins", company_id=company_id,
+                message="This report uses validated SQLite and verified v4 facts; inspect source and comparability warnings.",
+            ))
     return response.model_copy(update={"warnings": warnings})

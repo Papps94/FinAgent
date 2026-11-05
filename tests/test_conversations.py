@@ -141,9 +141,13 @@ def test_failed_ask_does_not_append_and_legacy_request_stays_stateless(monkeypat
             assert response.status_code == 502
             assert "secret" not in response.text
             assert store.get(session.id).messages == []
+            monkeypatch.setattr(main, "answer_with_rag", lambda question, *, history, report_manager, model, reasoning_effort: answer())
+            recovered = client.post("/ask", json={"question": "Retry", "conversation_id": session.id})
+            assert recovered.status_code == 200
+            assert len(store.get(session.id).messages) == 2
             monkeypatch.setattr(main, "answer_with_rag", lambda question, *, report_manager: AskResponse(answer="General answer", sources=[]))
             legacy = client.post("/ask", json={"question": "General question"})
             assert legacy.json() == {"answer": "General answer", "sources": []}
-            assert store.get(session.id).messages == []
+            assert len(store.get(session.id).messages) == 2
     finally:
         main.app.dependency_overrides.clear()

@@ -15,6 +15,7 @@ from typing import Any, Protocol
 from dotenv import load_dotenv
 from openai import OpenAI, OpenAIError
 from pydantic import ValidationError
+from app.ai_limits import budgeted_parse
 
 from app.concept_definitions import (
     INCOME_STATEMENT_CONCEPTS,
@@ -158,7 +159,7 @@ class OpenAIConceptMapper:
             ],
         }
         try:
-            response = self._client.responses.parse(
+            response = budgeted_parse(self._client,
                 model=self.model_name,
                 instructions=(
                     MAPPING_INSTRUCTIONS

@@ -14,6 +14,7 @@ from app.financial_facts import (
     AccountingBasis, AttributionScope, ConsolidationScope, DataStatus,
     FinancialConcept, FinancialFact, FinancialScale, FiscalPeriod, PeriodType,
     SourceProvenance,
+    EXPECTED_ATTRIBUTION,
 )
 from app.financial_knowledge_store import FinancialKnowledgeStore
 from app.financial_metrics import MetricName
@@ -33,7 +34,7 @@ class EmptyProduction:
 
 def fact(concept: FinancialConcept, value: str, *, year: int = 2025,
          currency: str = "EUR", period_type: PeriodType = PeriodType.DURATION,
-         attribution: AttributionScope = AttributionScope.NOT_APPLICABLE) -> FinancialFact:
+         attribution: AttributionScope | None = None) -> FinancialFact:
     start = date(year, 1, 1) if period_type == PeriodType.DURATION else date(year, 12, 31)
     return FinancialFact(
         fact_id=f"{concept.value}-{year}-{currency}", concept=concept,
@@ -43,7 +44,8 @@ def fact(concept: FinancialConcept, value: str, *, year: int = 2025,
         ), value=Decimal(value), currency=currency, scale=FinancialScale.MILLION,
         accounting_basis=AccountingBasis.IFRS,
         consolidation_scope=ConsolidationScope.CONSOLIDATED,
-        attribution_scope=attribution, source_document_year=2025,
+        attribution_scope=attribution or EXPECTED_ATTRIBUTION[concept],
+        source_document_year=2025,
         provenance=(SourceProvenance(chunk_id=f"chunk-{concept.value}-{year}",
                                      source_filename="example.pdf", page_numbers=(3,),
                                      evidence_text=f"{concept.value} {value}"),),
@@ -190,7 +192,7 @@ def test_safran_statement_bridge_uses_only_validated_comparative_rows() -> None:
     assert rejected["issues"] == ["row_unverified_or_nonmonetary"]
 
 
-def test_v4_fallback_is_explicit_and_not_blended_with_partial_sqlite() -> None:
+def test_v4_fallback_is_exact_concept_scoped_and_explicit() -> None:
     class Production(EmptyProduction):
         def resolve(self, _company_id, _year, concept, **_kwargs):
             stored = fact(concept, "100")
@@ -205,8 +207,9 @@ def test_v4_fallback_is_explicit_and_not_blended_with_partial_sqlite() -> None:
     partial.knowledge_companies.add("example-sa")
     result = get_validated_measures("example-sa", [2025], [FinancialConcept.NET_INCOME],
                                     snapshot=partial)["measures"][0]
-    assert result["origin"] == "sqlite_knowledge"
-    assert result["status"] == "missing"
+    assert result["origin"] == "v4_fallback"
+    assert result["status"] == "available"
+    assert result["fact"]["provenance"][0]["chunk_id"] == "chunk-net_income-2025"
 
 
 def test_sqlite_snapshot_is_read_only(tmp_path: Path) -> None:

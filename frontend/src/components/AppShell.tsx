@@ -4,6 +4,7 @@ import {
   FileText,
   ChartNoAxesCombined,
   LayoutDashboard,
+  LogOut,
   Menu,
   PanelLeftClose,
   Sparkles,
@@ -15,6 +16,7 @@ import { NavLink, useLocation } from "react-router-dom";
 interface AppShellProps {
   children: ReactNode;
   backendStatus: "checking" | "online" | "offline";
+  onSignOut?: () => void;
 }
 
 const navigation = [
@@ -62,7 +64,7 @@ function StatusIndicator({ status }: { status: AppShellProps["backendStatus"] })
   );
 }
 
-export function AppShell({ children, backendStatus }: AppShellProps) {
+export function AppShell({ children, backendStatus, onSignOut }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const currentPage = navigation.find((item) => item.path === location.pathname)?.label ?? "Research workspace";
@@ -113,6 +115,10 @@ export function AppShell({ children, backendStatus }: AppShellProps) {
           Grounded answers from indexed financial reports.
         </p>
         <StatusIndicator status={backendStatus} />
+        {onSignOut && <button type="button" onClick={onSignOut}
+          className="mt-4 flex w-full items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-white/20 hover:bg-white/8 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-mint-400">
+          <LogOut size={14} /> Sign out
+        </button>}
       </div>
     </>
   );

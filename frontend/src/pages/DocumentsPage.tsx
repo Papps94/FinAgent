@@ -354,7 +354,13 @@ function JobCard({ job, retrying, onRetry }: { job: DocumentJob; retrying: boole
           </button>
         )}
       </div>
-      {job.error_message && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{job.error_message}</p>}
+      {job.error_code === "no_extractable_text" ? (
+        <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-xs leading-5 text-rose-800" role="alert">
+          <p className="font-semibold">No searchable text in this PDF</p>
+          <p className="mt-1">The original PDF is preserved, but it was not indexed or made searchable. Upload a text-searchable version of the report. Image-only scans need OCR, which FinAgent does not support yet.</p>
+          <p className="mt-1">Retry processes the same original file and will not help unless the extraction capability changes.</p>
+        </div>
+      ) : job.error_message && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{job.error_message}</p>}
     </article>
   );
 }

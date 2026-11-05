@@ -58,6 +58,65 @@ def _poll(client: TestClient, path: str, terminal: set[str]) -> dict:
     pytest.fail(f"Timed out waiting for {path}")
 
 
+def test_textless_upload_api_reports_failure_and_preserves_retry(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    class Scan:
+        pages = [SimpleNamespace(extract_text=lambda: None)]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+    monkeypatch.setattr(ingestion.pdfplumber, "open", lambda _path: Scan())
+    documents = DocumentJobStore(tmp_path / "documents.sqlite3")
+    provider_calls: list[str] = []
+    processor = DocumentProcessor(
+        documents,
+        embedding_factory=lambda: provider_calls.append("embed") or _Embeddings(),
+        vector_store_factory=lambda: provider_calls.append("vector") or object(),
+    )
+    manager = DocumentManager(
+        documents, data_root=tmp_path / "data", processor=processor,
+        poll_seconds=0.01, bootstrap_existing=False,
+    )
+    app.dependency_overrides[get_document_manager] = lambda: manager
+    manager.start()
+    try:
+        with TestClient(app) as client:
+            original = b"%PDF-image-only"
+            response = client.post(
+                "/documents",
+                files={"file": ("scan.pdf", original, "application/pdf")},
+                data={"company": "Example Corp", "reporting_year": "2025",
+                      "document_type": "FY financial report"},
+            )
+            assert response.status_code == 202
+            document_id = response.json()["document"]["document_id"]
+            failed = _poll(client, f"/documents/{document_id}", {"failed"})
+            assert failed["error_code"] == "no_extractable_text"
+            assert failed["page_count"] == 1
+            assert failed["chunk_count"] is None
+            assert not any(item["status"] == "completed" for item in client.get("/documents").json())
+            pdf_response = client.get(f"/documents/{document_id}/file")
+            assert pdf_response.status_code == 200
+            assert pdf_response.content == original
+            assert provider_calls == []
+
+            retry = client.post(f"/documents/{document_id}/retry")
+            assert retry.status_code == 202
+            assert retry.json()["status"] == "queued"
+            failed_again = _poll(client, f"/documents/{document_id}", {"failed"})
+            assert failed_again["error_code"] == "no_extractable_text"
+            assert failed_again["attempt_count"] == 2
+            assert provider_calls == []
+    finally:
+        manager.stop()
+        app.dependency_overrides.clear()
+
+
 @pytest.mark.parametrize("first_outcome", ["success", "partial", "failed"])
 def test_upload_then_analysis_api_exposes_and_retries_incomplete_work(
     tmp_path: Path, monkeypatch, first_outcome: str,

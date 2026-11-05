@@ -15,6 +15,7 @@ from typing import Any, Protocol, Sequence
 from dotenv import load_dotenv
 from openai import OpenAI, OpenAIError
 from pydantic import ValidationError
+from app.ai_limits import budgeted_parse
 
 from app.embeddings import OpenAIEmbeddingProvider
 from app.financial_knowledge_store import FinancialKnowledgeStore
@@ -167,7 +168,7 @@ class OpenAIStatementExtractor:
             "source_lines": [line.model_dump(mode="json") for line in context.source_lines],
         }
         try:
-            response = self._client.responses.parse(
+            response = budgeted_parse(self._client,
                 model=self.model_name,
                 instructions=(
                     STATEMENT_EXTRACTION_INSTRUCTIONS

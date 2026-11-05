@@ -10,6 +10,7 @@ import threading
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from time import sleep
 
 from app.financial_report_commentary import generate_commentary
 from app.financial_report_director import DirectedOutcome, generate_directed_report
@@ -20,11 +21,13 @@ from app.model_catalog import (configured_default, configured_report_effort,
                                configured_report_model, supported_efforts, validate_selection,
                                ModelChoiceError)
 from app.financial_report_pdf import render_financial_report
+from app.ai_limits import request_budget, threshold
 
 
 logger = logging.getLogger(__name__)
 DEFAULT_REPORT_DB = Path("data/state/report_jobs.sqlite3")
 DEFAULT_REPORT_DIR = Path("data/reports")
+_SCHEMA_LOCK = threading.Lock()
 
 
 class ReportNotFoundError(LookupError):
@@ -51,6 +54,7 @@ class ReportJobStore:
     def __init__(self, database_path: Path, artifact_directory: Path) -> None:
         self.database_path = database_path
         self.artifact_directory = artifact_directory
+        self._initialized = False
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database_path, timeout=30)
@@ -59,11 +63,21 @@ class ReportJobStore:
         return connection
 
     def initialize(self) -> None:
-        self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        self.artifact_directory.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
-            connection.execute("PRAGMA journal_mode=WAL")
-            connection.executescript("""
+        with _SCHEMA_LOCK:
+            if self._initialized:
+                return
+            self.database_path.parent.mkdir(parents=True, exist_ok=True)
+            self.artifact_directory.mkdir(parents=True, exist_ok=True)
+            with self._connect() as connection:
+                for attempt in range(8):
+                    try:
+                        connection.execute("PRAGMA journal_mode=WAL")
+                        break
+                    except sqlite3.OperationalError as exc:
+                        if "locked" not in str(exc).lower() or attempt == 7:
+                            raise
+                        sleep(0.05 * (attempt + 1))
+                connection.executescript("""
                 CREATE TABLE IF NOT EXISTS report_jobs (
                     report_id TEXT PRIMARY KEY,
                     request_json TEXT NOT NULL,
@@ -79,19 +93,20 @@ class ReportJobStore:
                 CREATE INDEX IF NOT EXISTS report_jobs_queue_idx
                     ON report_jobs(status, created_at);
             """)
-            existing = {row["name"] for row in connection.execute("PRAGMA table_info(report_jobs)")}
-            for column, kind in (
-                ("commentary_attempted", "INTEGER"),
-                ("commentary_accepted", "INTEGER"),
-                ("commentary_fallback_reason", "TEXT"),
-                ("model_requested", "TEXT"),
-                ("model_used", "TEXT"),
-                ("reasoning_effort_requested", "TEXT"),
-                ("reasoning_effort_used", "TEXT"),
-                ("report_mode", "TEXT"),
-            ):
-                if column not in existing:
-                    connection.execute(f"ALTER TABLE report_jobs ADD COLUMN {column} {kind}")
+                existing = {row["name"] for row in connection.execute("PRAGMA table_info(report_jobs)")}
+                for column, kind in (
+                    ("commentary_attempted", "INTEGER"),
+                    ("commentary_accepted", "INTEGER"),
+                    ("commentary_fallback_reason", "TEXT"),
+                    ("model_requested", "TEXT"),
+                    ("model_used", "TEXT"),
+                    ("reasoning_effort_requested", "TEXT"),
+                    ("reasoning_effort_used", "TEXT"),
+                    ("report_mode", "TEXT"),
+                ):
+                    if column not in existing:
+                        connection.execute(f"ALTER TABLE report_jobs ADD COLUMN {column} {kind}")
+            self._initialized = True
 
     @staticmethod
     def _model(row: sqlite3.Row) -> ReportJob:
@@ -161,12 +176,23 @@ class ReportJobStore:
         selected_effort = (explicit_effort or configured_effort or
                            (reasoning_effort if reasoning_effort in supported else None) or
                            ("medium" if "medium" in supported else None))
+        # Model selection may arrive explicitly from Reports or be inherited
+        # from chat. Compare the effective settings, not those transport details.
+        identity = request.model_copy(update={"model": None, "reasoning_effort": None}).model_dump_json()
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             active = connection.execute(
-                "SELECT COUNT(*) FROM report_jobs WHERE status IN ('queued','preparing','commentary','rendering')"
-            ).fetchone()[0]
-            if active >= 20:
+                "SELECT report_id,request_json,model_requested,reasoning_effort_requested "
+                "FROM report_jobs WHERE status IN ('queued','preparing','commentary','rendering')"
+            ).fetchall()
+            for row in active:
+                existing = ReportRequest.model_validate_json(row["request_json"])
+                existing_identity = existing.model_copy(
+                    update={"model": None, "reasoning_effort": None}).model_dump_json()
+                if (identity == existing_identity and row["model_requested"] == selected_model
+                        and row["reasoning_effort_requested"] == selected_effort):
+                    return self.get(row["report_id"])
+            if len(active) >= threshold("FINAGENT_REPORT_MAX_ACTIVE_JOBS", 20, maximum=100):
                 raise ReportQueueFullError("The report queue is full; try again later")
             connection.execute(
                 "INSERT INTO report_jobs(report_id,request_json,status,created_at,updated_at,"
@@ -309,6 +335,10 @@ class ReportManager:
 
     def process_one(self, job: ReportJob) -> ReportJob:
         """Separated from scheduling so tests can exercise real rendering offline."""
+        with request_budget("report"):
+            return self._process_one(job)
+
+    def _process_one(self, job: ReportJob) -> ReportJob:
         path = self.store.artifact_path(job.report_id)
         temporary = path.with_suffix(".part")
         try:

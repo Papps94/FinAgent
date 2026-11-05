@@ -12,6 +12,7 @@ from app.financial_report_presentation import (EarningsDivergence,
                                                build_research_insights,
                                                earnings_divergences)
 from app.llm import LLMConfigurationError, LLMServiceError, _generate_text
+from app.ai_limits import AIResourceLimitError
 
 
 @dataclass(frozen=True)
@@ -446,6 +447,8 @@ def generate_commentary(
         return _fallback(analysis, "missing_credentials")
     except LLMServiceError:
         return _fallback(analysis, "provider_error", attempted=True)
+    except AIResourceLimitError:
+        return _fallback(analysis, "resource_limit", attempted=True)
     answer = answer.strip()
     if not answer:
         return _fallback(analysis, "empty_response", attempted=True)
