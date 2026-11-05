@@ -1,5 +1,74 @@
 # FinAgent
 
+**AI-powered financial research, analysis & reporting**
+
+FinAgent is a full-stack financial intelligence application that combines document retrieval, LLM tool use, validated financial calculations, and PDF reporting. It is designed to help explore company financial statements while keeping numerical claims traceable to their sources.
+
+**Stack:** Python · FastAPI · React · TypeScript · OpenAI Responses API · Qdrant · SQLite · ReportLab
+
+> **Project status:** Private development project. The application has been exercised locally; it is **not a publicly deployed service**. See [project status and verification](PROJECT_STATUS.md) for the precise test scope and limitations.
+
+## Product preview
+
+### Financial dashboard
+![FinAgent dashboard on desktop](artifacts/signal-ledger-live/final-desktop-overview.jpg)
+
+### Financial analysis
+![FinAgent financial analysis](artifacts/signal-ledger-live/final-desktop-analysis.jpg)
+
+### AI assistant
+![FinAgent AI assistant](artifacts/signal-ledger-live/assistant.jpg)
+
+### Mobile experience
+![FinAgent mobile documents view](artifacts/signal-ledger-live/final-mobile-documents.jpg)
+
+## What FinAgent does
+
+- **Document intelligence:** uploads and processes financial-report PDFs, extracts page text, creates structure-aware chunks, embeds them and indexes them in Qdrant for semantic retrieval.
+- **AI research assistant:** answers questions using an OpenAI tool-calling workflow, report search, validated financial tools, saved conversations and source references.
+- **Financial analysis:** extracts and qualifies statement data, computes ratios with deterministic Python logic, and flags missing, conflicting or non-comparable figures instead of inventing values.
+- **Comparative exploration:** presents company/year selections, KPIs, trends, peer comparisons and linked financial evidence.
+- **Financial reports:** generates downloadable PDF reports using validated figures, source checks, background jobs and an editorial fallback when AI commentary is unavailable.
+- **Private-user access:** includes session-based authentication, CSRF protection and protected document/report endpoints for a planned private deployment.
+
+## How it works
+
+```text
+Financial PDF
+    │
+    ▼
+Page extraction → structured chunks → OpenAI embeddings → Qdrant
+    │                                                     │
+    ▼                                                     ▼
+Statement extraction → validation → financial facts     Semantic search
+    │                                                     │
+    ▼                                                     ▼
+Deterministic financial metrics ← AI assistant / tool calling
+    │                                                     │
+    └──────────────────┬──────────────────────────────────┘
+                       ▼
+           Analysis UI · Evidence · PDF reports
+```
+
+The distinction matters: **the language model can guide research and draft commentary, but financial calculations use validated data and deterministic functions**. Unverified figures are not silently treated as facts.
+
+## Engineering and verification
+
+- **Backend:** 511 tests passed at the last recorded verification.
+- **Frontend:** 63 tests passed; production build completed.
+- **Browser checks:** an isolated local authenticated fixture covered the six main pages, key workflows and responsive navigation. Its paid AI calls were simulated, so this is **not** an end-to-end verification of live model accuracy.
+- **Known limits:** no OCR for image-only PDFs; production HTTPS deployment, real-provider availability and restore procedures remain to be verified.
+
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exact test coverage, deployment prerequisites and known limitations.
+
+## Technical documentation
+
+The original detailed setup and implementation guide is preserved below, including configuration, API endpoints, ingestion, analysis, report generation and development commands.
+
+---
+
+# Technical guide
+
 FinAgent is an evolving AI financial research and document analysis platform.
 It currently includes a FastAPI backend, PDF page extraction, structure-aware
 chunking, semantic chunk retrieval with OpenAI embeddings and Qdrant, and a
