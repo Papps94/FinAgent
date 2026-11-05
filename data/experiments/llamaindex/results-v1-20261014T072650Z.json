@@ -1,0 +1,1638 @@
+{
+  "schema_version": "llamaindex-offline-retrieval-v1",
+  "created_at": "2026-10-14T07:26:50.279107Z",
+  "configuration": {
+    "llama_index_core_version": "0.14.25",
+    "embedding_model": "deterministic-hash-embedding-v1",
+    "embedding_dimensions": 512,
+    "vector_store": "LlamaIndex SimpleVectorStore (in memory)",
+    "top_k": 5,
+    "chunk_files": [
+      "data/processed/airbus/2024/chunks.jsonl",
+      "data/processed/airbus/2025/chunks.jsonl",
+      "data/processed/safran/2025/chunks.jsonl",
+      "data/processed/vinci/2025/documents/cce31944-6341-5555-a33f-79a64b1b0e28/chunks.jsonl"
+    ]
+  },
+  "corpus": {
+    "chunk_count": 1326,
+    "node_count": 1326
+  },
+  "dataset": {
+    "path": "experiments/llamaindex/evaluation_cases.jsonl",
+    "case_count": 8,
+    "manual_review_required_count": 8,
+    "ground_truth_origin": "persisted VERIFIED financial facts"
+  },
+  "evaluation": {
+    "aggregate": {
+      "hit_at_k": 0.375,
+      "recall_at_k": 0.375,
+      "reciprocal_rank": 0.22916666666666666,
+      "metadata_filter_correctness": 1.0,
+      "provenance_correctness": 1.0,
+      "expected_provenance_correctness": 0.375
+    },
+    "cases": [
+      {
+        "case": {
+          "case_id": "airbus-2024-revenue",
+          "question": "What was Airbus revenue for fiscal year 2024?",
+          "filters": {
+            "company": "Airbus",
+            "reporting_year": 2024
+          },
+          "relevant_chunk_ids": [
+            "airbus-2024-airbus-fy-2024-financial-statements-0007"
+          ],
+          "expected_provenance": {
+            "airbus-2024-airbus-fy-2024-financial-statements-0007": {
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "page_numbers": [
+                6
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/airbus/2024/facts.jsonl",
+            "fact_id": "3491c203-09de-5821-bb14-8af35aa7e68f"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 0.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0035",
+            "similarity_score": 0.20974843158102652,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0035",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 35,
+              "page_start": 24,
+              "page_end": 24,
+              "page_numbers": [
+                24
+              ],
+              "section_path": [
+                "Financial Statements",
+                "8.1. Acquisitions"
+              ],
+              "content_type": "narrative",
+              "token_count": 453,
+              "source_spans": [
+                {
+                  "page_number": 24,
+                  "line_start": 22,
+                  "line_end": 37
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0046",
+            "similarity_score": 0.18973988778524756,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0046",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 46,
+              "page_start": 30,
+              "page_end": 30,
+              "page_numbers": [
+                30
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.3. Segment Information"
+              ],
+              "content_type": "mixed",
+              "token_count": 632,
+              "source_spans": [
+                {
+                  "page_number": 30,
+                  "line_start": 2,
+                  "line_end": 38
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0047",
+            "similarity_score": 0.18931797689499047,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0047",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 47,
+              "page_start": 30,
+              "page_end": 30,
+              "page_numbers": [
+                30
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.3. Segment Information"
+              ],
+              "content_type": "narrative",
+              "token_count": 280,
+              "source_spans": [
+                {
+                  "page_number": 30,
+                  "line_start": 39,
+                  "line_end": 49
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0144",
+            "similarity_score": 0.17333907480250174,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0144",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 144,
+              "page_start": 85,
+              "page_end": 85,
+              "page_numbers": [
+                85
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.8. Other Notes",
+                "39. A uditor Fees"
+              ],
+              "content_type": "mixed",
+              "token_count": 170,
+              "source_spans": [
+                {
+                  "page_number": 85,
+                  "line_start": 16,
+                  "line_end": 26
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0133",
+            "similarity_score": 0.1731184383385617,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0133",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 133,
+              "page_start": 78,
+              "page_end": 79,
+              "page_numbers": [
+                78,
+                79
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.7. Capital Structure and Financial Instruments",
+                "37. F inancial Instruments",
+                "37.2. C arrying Amounts and Fair Values of Financial Instruments"
+              ],
+              "content_type": "mixed",
+              "token_count": 604,
+              "source_spans": [
+                {
+                  "page_number": 78,
+                  "line_start": 19,
+                  "line_end": 48
+                },
+                {
+                  "page_number": 79,
+                  "line_start": 3,
+                  "line_end": 3
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "airbus-2024-total-assets",
+          "question": "What were Airbus total assets at the end of fiscal year 2024?",
+          "filters": {
+            "company": "Airbus",
+            "reporting_year": 2024
+          },
+          "relevant_chunk_ids": [
+            "airbus-2024-airbus-fy-2024-financial-statements-0009"
+          ],
+          "expected_provenance": {
+            "airbus-2024-airbus-fy-2024-financial-statements-0009": {
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "page_numbers": [
+                8
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/airbus/2024/facts.jsonl",
+            "fact_id": "eb60174b-d218-5909-822b-5ba44e159331"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 1.0,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 1.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0037",
+            "similarity_score": 0.20963017543903387,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0037",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 37,
+              "page_start": 25,
+              "page_end": 25,
+              "page_numbers": [
+                25
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.2. Airbus Structure"
+              ],
+              "content_type": "narrative",
+              "token_count": 7,
+              "source_spans": [
+                {
+                  "page_number": 25,
+                  "line_start": 2,
+                  "line_end": 3
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0031",
+            "similarity_score": 0.19161385219574117,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0031",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 31,
+              "page_start": 23,
+              "page_end": 23,
+              "page_numbers": [
+                23
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.2. Airbus Structure"
+              ],
+              "content_type": "narrative",
+              "token_count": 13,
+              "source_spans": [
+                {
+                  "page_number": 23,
+                  "line_start": 2,
+                  "line_end": 4
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0009",
+            "similarity_score": 0.1683768140599281,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0009",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 9,
+              "page_start": 8,
+              "page_end": 8,
+              "page_numbers": [
+                8
+              ],
+              "section_path": [
+                "1. Airbus SE IFRS Consolidated Financial Statements"
+              ],
+              "content_type": "mixed",
+              "token_count": 380,
+              "source_spans": [
+                {
+                  "page_number": 8,
+                  "line_start": 1,
+                  "line_end": 30
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0050",
+            "similarity_score": 0.1672636920664667,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0050",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 50,
+              "page_start": 33,
+              "page_end": 33,
+              "page_numbers": [
+                33
+              ],
+              "section_path": [
+                "Financial Statements",
+                "2.4. Airbus Performance"
+              ],
+              "content_type": "narrative",
+              "token_count": 13,
+              "source_spans": [
+                {
+                  "page_number": 33,
+                  "line_start": 2,
+                  "line_end": 4
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0002",
+            "similarity_score": 0.1619888882186505,
+            "metadata": {
+              "chunk_id": "airbus-2024-airbus-fy-2024-financial-statements-0002",
+              "company": "Airbus",
+              "reporting_year": 2024,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2024_financial_statements.pdf",
+              "chunk_index": 2,
+              "page_start": 3,
+              "page_end": 3,
+              "page_numbers": [
+                3
+              ],
+              "section_path": [
+                "Contents"
+              ],
+              "content_type": "mixed",
+              "token_count": 100,
+              "source_spans": [
+                {
+                  "page_number": 3,
+                  "line_start": 1,
+                  "line_end": 8
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "airbus-2025-revenue",
+          "question": "What was Airbus revenue for fiscal year 2025?",
+          "filters": {
+            "company": "Airbus",
+            "reporting_year": 2025
+          },
+          "relevant_chunk_ids": [
+            "airbus-2025-airbus-fy-2025-financial-statements-0004"
+          ],
+          "expected_provenance": {
+            "airbus-2025-airbus-fy-2025-financial-statements-0004": {
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "page_numbers": [
+                4,
+                5,
+                6
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/airbus/2025/facts.jsonl",
+            "fact_id": "7d4b5dff-e962-5728-bcc5-570579473d5d"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 0.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0034",
+            "similarity_score": 0.19902661705212268,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0034",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 34,
+              "page_start": 22,
+              "page_end": 23,
+              "page_numbers": [
+                22,
+                23
+              ],
+              "section_path": [
+                "2. Notes to the Airbus SE IFRS Consolidated Financial Statements",
+                "2.3. Segment Information",
+                "11. Segment Information"
+              ],
+              "content_type": "mixed",
+              "token_count": 661,
+              "source_spans": [
+                {
+                  "page_number": 22,
+                  "line_start": 23,
+                  "line_end": 44
+                },
+                {
+                  "page_number": 23,
+                  "line_start": 1,
+                  "line_end": 13
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0172",
+            "similarity_score": 0.1965472789682143,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0172",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 172,
+              "page_start": 112,
+              "page_end": 113,
+              "page_numbers": [
+                112,
+                113
+              ],
+              "section_path": [
+                "5. Other Supplementary Information"
+              ],
+              "content_type": "narrative",
+              "token_count": 541,
+              "source_spans": [
+                {
+                  "page_number": 112,
+                  "line_start": 12,
+                  "line_end": 35
+                },
+                {
+                  "page_number": 113,
+                  "line_start": 1,
+                  "line_end": 13
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0147",
+            "similarity_score": 0.19059791957716993,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0147",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 147,
+              "page_start": 93,
+              "page_end": 93,
+              "page_numbers": [
+                93
+              ],
+              "section_path": [
+                "Notes to the IFRS Company Financial Statements",
+                "4.5. Capital Structure and Financial Instruments",
+                "14. Total Equity"
+              ],
+              "content_type": "table",
+              "token_count": 140,
+              "source_spans": [
+                {
+                  "page_number": 93,
+                  "line_start": 27,
+                  "line_end": 33
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0121",
+            "similarity_score": 0.1892149059241748,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0121",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 121,
+              "page_start": 73,
+              "page_end": 73,
+              "page_numbers": [
+                73
+              ],
+              "section_path": [
+                "2. Notes to the Airbus SE IFRS Consolidated Financial Statements",
+                "2.8. Other Notes",
+                "39. Auditors Fees"
+              ],
+              "content_type": "mixed",
+              "token_count": 171,
+              "source_spans": [
+                {
+                  "page_number": 73,
+                  "line_start": 1,
+                  "line_end": 11
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0142",
+            "similarity_score": 0.18901283598262378,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0142",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 142,
+              "page_start": 90,
+              "page_end": 91,
+              "page_numbers": [
+                90,
+                91
+              ],
+              "section_path": [
+                "Notes to the IFRS Company Financial Statements",
+                "4.3. Operational Assets and Liabilities",
+                "11. Financial Assets and Financial Liabilities"
+              ],
+              "content_type": "mixed",
+              "token_count": 353,
+              "source_spans": [
+                {
+                  "page_number": 90,
+                  "line_start": 19,
+                  "line_end": 32
+                },
+                {
+                  "page_number": 91,
+                  "line_start": 1,
+                  "line_end": 12
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "airbus-2025-total-assets",
+          "question": "What were Airbus total assets at the end of fiscal year 2025?",
+          "filters": {
+            "company": "Airbus",
+            "reporting_year": 2025
+          },
+          "relevant_chunk_ids": [
+            "airbus-2025-airbus-fy-2025-financial-statements-0005"
+          ],
+          "expected_provenance": {
+            "airbus-2025-airbus-fy-2025-financial-statements-0005": {
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "page_numbers": [
+                6,
+                7
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/airbus/2025/facts.jsonl",
+            "fact_id": "c5b34905-d64a-577b-86b8-8c28fe66e608"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 0.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0159",
+            "similarity_score": 0.1916432666999579,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0159",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 159,
+              "page_start": 102,
+              "page_end": 103,
+              "page_numbers": [
+                102,
+                103
+              ],
+              "section_path": [
+                "Notes to the IFRS Company Financial Statements",
+                "4.5. Capital Structure and Financial Instruments",
+                "16. Information about Financial Instruments",
+                "16.2. Carrying Amounts and Fair Values of Financial Instruments"
+              ],
+              "content_type": "mixed",
+              "token_count": 690,
+              "source_spans": [
+                {
+                  "page_number": 102,
+                  "line_start": 10,
+                  "line_end": 43
+                },
+                {
+                  "page_number": 103,
+                  "line_start": 1,
+                  "line_end": 6
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0036",
+            "similarity_score": 0.18402158638509075,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0036",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 36,
+              "page_start": 24,
+              "page_end": 24,
+              "page_numbers": [
+                24
+              ],
+              "section_path": [
+                "2. Notes to the Airbus SE IFRS Consolidated Financial Statements",
+                "2.3. Segment Information",
+                "11. Segment Information"
+              ],
+              "content_type": "mixed",
+              "token_count": 350,
+              "source_spans": [
+                {
+                  "page_number": 24,
+                  "line_start": 15,
+                  "line_end": 30
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0105",
+            "similarity_score": 0.18125533150608514,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0105",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 105,
+              "page_start": 63,
+              "page_end": 64,
+              "page_numbers": [
+                63,
+                64
+              ],
+              "section_path": [
+                "2. Notes to the Airbus SE IFRS Consolidated Financial Statements",
+                "2.7. Capital Structure and Financial Instruments",
+                "37. Financial Instruments",
+                "37.2. Carrying Amounts and Fair Values of Financial Instruments"
+              ],
+              "content_type": "narrative",
+              "token_count": 496,
+              "source_spans": [
+                {
+                  "page_number": 63,
+                  "line_start": 1,
+                  "line_end": 23
+                },
+                {
+                  "page_number": 64,
+                  "line_start": 1,
+                  "line_end": 9
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0121",
+            "similarity_score": 0.1745547974079046,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0121",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 121,
+              "page_start": 73,
+              "page_end": 73,
+              "page_numbers": [
+                73
+              ],
+              "section_path": [
+                "2. Notes to the Airbus SE IFRS Consolidated Financial Statements",
+                "2.8. Other Notes",
+                "39. Auditors Fees"
+              ],
+              "content_type": "mixed",
+              "token_count": 171,
+              "source_spans": [
+                {
+                  "page_number": 73,
+                  "line_start": 1,
+                  "line_end": 11
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0136",
+            "similarity_score": 0.1731790531685421,
+            "metadata": {
+              "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0136",
+              "company": "Airbus",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "airbus_fy_2025_financial_statements.pdf",
+              "chunk_index": 136,
+              "page_start": 86,
+              "page_end": 86,
+              "page_numbers": [
+                86
+              ],
+              "section_path": [
+                "Notes to the IFRS Company Financial Statements",
+                "4.2. Company Performance",
+                "7. Total Operating Result"
+              ],
+              "content_type": "mixed",
+              "token_count": 227,
+              "source_spans": [
+                {
+                  "page_number": 86,
+                  "line_start": 1,
+                  "line_end": 17
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "safran-2025-revenue",
+          "question": "What was Safran revenue for fiscal year 2025?",
+          "filters": {
+            "company": "Safran",
+            "reporting_year": 2025
+          },
+          "relevant_chunk_ids": [
+            "safran-2025-safran-2025-universal-registration-document-0328"
+          ],
+          "expected_provenance": {
+            "safran-2025-safran-2025-universal-registration-document-0328": {
+              "company": "Safran",
+              "reporting_year": 2025,
+              "page_numbers": [
+                201,
+                202
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/safran/2025/facts.jsonl",
+            "fact_id": "44e61a24-c1b2-5dc4-b0de-e88197cdf30e"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 0.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0426",
+            "similarity_score": 0.22950549097854053,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0426",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 426,
+              "page_start": 257,
+              "page_end": 258,
+              "page_numbers": [
+                257,
+                258
+              ],
+              "section_path": [
+                "Notes to the Group consolidated financial statements TABLE OF CONTENTS",
+                "8.1. Assets held for sale"
+              ],
+              "content_type": "mixed",
+              "token_count": 87,
+              "source_spans": [
+                {
+                  "page_number": 257,
+                  "line_start": 58,
+                  "line_end": 58
+                },
+                {
+                  "page_number": 258,
+                  "line_start": 3,
+                  "line_end": 12
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0307",
+            "similarity_score": 0.2188547018821145,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0307",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 307,
+              "page_start": 188,
+              "page_end": 188,
+              "page_numbers": [
+                188
+              ],
+              "section_path": [
+                "Contents",
+                "2.6.4.1. Summary table of compensation paid to the members of the Board of Directors (AMF/"
+              ],
+              "content_type": "mixed",
+              "token_count": 572,
+              "source_spans": [
+                {
+                  "page_number": 188,
+                  "line_start": 4,
+                  "line_end": 30
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0379",
+            "similarity_score": 0.20668415577021085,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0379",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 379,
+              "page_start": 229,
+              "page_end": 229,
+              "page_numbers": [
+                229
+              ],
+              "section_path": [
+                "Notes to the Group consolidated financial statements TABLE OF CONTENTS",
+                "6.1.3. Non-current asset impairment tests"
+              ],
+              "content_type": "mixed",
+              "token_count": 318,
+              "source_spans": [
+                {
+                  "page_number": 229,
+                  "line_start": 27,
+                  "line_end": 51
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0849",
+            "similarity_score": 0.20663391556050167,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0849",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 849,
+              "page_start": 496,
+              "page_end": 497,
+              "page_numbers": [
+                496,
+                497
+              ],
+              "section_path": [
+                "financial statements",
+                "7.2. REPORT OF THE BOARD OF DIRECTORS ON THE RESOLUTIONS"
+              ],
+              "content_type": "mixed",
+              "token_count": 126,
+              "source_spans": [
+                {
+                  "page_number": 496,
+                  "line_start": 37,
+                  "line_end": 43
+                },
+                {
+                  "page_number": 497,
+                  "line_start": 2,
+                  "line_end": 3
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0855",
+            "similarity_score": 0.20524363414145064,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0855",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 855,
+              "page_start": 499,
+              "page_end": 500,
+              "page_numbers": [
+                499,
+                500
+              ],
+              "section_path": [
+                "financial statements",
+                "7.2.1.4. Membership structure of the Board of Directors"
+              ],
+              "content_type": "narrative",
+              "token_count": 298,
+              "source_spans": [
+                {
+                  "page_number": 499,
+                  "line_start": 52,
+                  "line_end": 67
+                },
+                {
+                  "page_number": 500,
+                  "line_start": 2,
+                  "line_end": 3
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "safran-2025-total-assets",
+          "question": "What were Safran total assets at the end of fiscal year 2025?",
+          "filters": {
+            "company": "Safran",
+            "reporting_year": 2025
+          },
+          "relevant_chunk_ids": [
+            "safran-2025-safran-2025-universal-registration-document-0330"
+          ],
+          "expected_provenance": {
+            "safran-2025-safran-2025-universal-registration-document-0330": {
+              "company": "Safran",
+              "reporting_year": 2025,
+              "page_numbers": [
+                202,
+                203,
+                204
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/safran/2025/facts.jsonl",
+            "fact_id": "302a851d-ebe0-5b06-9d4d-b2561051c96b"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 0.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0137",
+            "similarity_score": 0.27700874111442725,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0137",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 137,
+              "page_start": 81,
+              "page_end": 81,
+              "page_numbers": [
+                81
+              ],
+              "section_path": [
+                "Contents",
+                "2.2.2. Directors' profiles (at the filing date of this"
+              ],
+              "content_type": "narrative",
+              "token_count": 22,
+              "source_spans": [
+                {
+                  "page_number": 81,
+                  "line_start": 32,
+                  "line_end": 33
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0135",
+            "similarity_score": 0.25713386313698583,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0135",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 135,
+              "page_start": 81,
+              "page_end": 81,
+              "page_numbers": [
+                81
+              ],
+              "section_path": [
+                "Contents",
+                "2.5.1. Compulsory shareholdings 151"
+              ],
+              "content_type": "mixed",
+              "token_count": 45,
+              "source_spans": [
+                {
+                  "page_number": 81,
+                  "line_start": 26,
+                  "line_end": 28
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0313",
+            "similarity_score": 0.24524226844604557,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0313",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 313,
+              "page_start": 190,
+              "page_end": 191,
+              "page_numbers": [
+                190,
+                191
+              ],
+              "section_path": [
+                "Contents",
+                "2.6.5.2.1. Performance share grants in 2025 Financial and economic performance"
+              ],
+              "content_type": "narrative",
+              "token_count": 496,
+              "source_spans": [
+                {
+                  "page_number": 190,
+                  "line_start": 47,
+                  "line_end": 71
+                },
+                {
+                  "page_number": 191,
+                  "line_start": 3,
+                  "line_end": 8
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0319",
+            "similarity_score": 0.2340728953869274,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0319",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 319,
+              "page_start": 193,
+              "page_end": 194,
+              "page_numbers": [
+                193,
+                194
+              ],
+              "section_path": [
+                "Contents",
+                "2.6.5.2.2. Performance share grants in 2026 Target set by the Board of Directors for this grant is the average"
+              ],
+              "content_type": "mixed",
+              "token_count": 578,
+              "source_spans": [
+                {
+                  "page_number": 193,
+                  "line_start": 38,
+                  "line_end": 75
+                },
+                {
+                  "page_number": 194,
+                  "line_start": 3,
+                  "line_end": 3
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0008",
+            "similarity_score": 0.22831655325438974,
+            "metadata": {
+              "chunk_id": "safran-2025-safran-2025-universal-registration-document-0008",
+              "company": "Safran",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "safran_2025_universal_registration_document.pdf",
+              "chunk_index": 8,
+              "page_start": 2,
+              "page_end": 2,
+              "page_numbers": [
+                2
+              ],
+              "section_path": [
+                "Contents",
+                "2.2. Membership structure of the Board of Directors 86"
+              ],
+              "content_type": "narrative",
+              "token_count": 36,
+              "source_spans": [
+                {
+                  "page_number": 2,
+                  "line_start": 33,
+                  "line_end": 35
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "vinci-2025-revenue",
+          "question": "What was VINCI revenue for fiscal year 2025?",
+          "filters": {
+            "company": "Vinci",
+            "reporting_year": 2025
+          },
+          "relevant_chunk_ids": [
+            "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001"
+          ],
+          "expected_provenance": {
+            "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001": {
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "page_numbers": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/vinci/2025/facts.jsonl",
+            "fact_id": "6baa0b40-f9f3-5f53-b9a3-64e8b1a72cf4"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 1.0,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 1.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "similarity_score": 0.14343000406510284,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 1,
+              "page_start": 1,
+              "page_end": 3,
+              "page_numbers": [
+                1,
+                2,
+                3
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "mixed",
+              "token_count": 679,
+              "source_spans": [
+                {
+                  "page_number": 1,
+                  "line_start": 1,
+                  "line_end": 26
+                },
+                {
+                  "page_number": 2,
+                  "line_start": 1,
+                  "line_end": 22
+                },
+                {
+                  "page_number": 3,
+                  "line_start": 1,
+                  "line_end": 1
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0002",
+            "similarity_score": 0.05794483386621648,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0002",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 2,
+              "page_start": 3,
+              "page_end": 5,
+              "page_numbers": [
+                3,
+                4,
+                5
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "table",
+              "token_count": 769,
+              "source_spans": [
+                {
+                  "page_number": 3,
+                  "line_start": 2,
+                  "line_end": 25
+                },
+                {
+                  "page_number": 4,
+                  "line_start": 1,
+                  "line_end": 35
+                },
+                {
+                  "page_number": 5,
+                  "line_start": 1,
+                  "line_end": 54
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0003",
+            "similarity_score": 0.05741504090990796,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0003",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 3,
+              "page_start": 3,
+              "page_end": 5,
+              "page_numbers": [
+                3,
+                4,
+                5
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "table",
+              "token_count": 723,
+              "source_spans": [
+                {
+                  "page_number": 3,
+                  "line_start": 2,
+                  "line_end": 25
+                },
+                {
+                  "page_number": 4,
+                  "line_start": 1,
+                  "line_end": 35
+                },
+                {
+                  "page_number": 5,
+                  "line_start": 1,
+                  "line_end": 54
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0004",
+            "similarity_score": 0.0,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0004",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 4,
+              "page_start": 5,
+              "page_end": 5,
+              "page_numbers": [
+                5
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "narrative",
+              "token_count": 54,
+              "source_spans": [
+                {
+                  "page_number": 5,
+                  "line_start": 55,
+                  "line_end": 57
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "case": {
+          "case_id": "vinci-2025-total-assets",
+          "question": "What were VINCI total assets at the end of fiscal year 2025?",
+          "filters": {
+            "company": "Vinci",
+            "reporting_year": 2025
+          },
+          "relevant_chunk_ids": [
+            "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0002"
+          ],
+          "expected_provenance": {
+            "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0002": {
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "page_numbers": [
+                3,
+                4,
+                5
+              ]
+            }
+          },
+          "ground_truth": {
+            "fact_record_path": "data/processed/vinci/2025/facts.jsonl",
+            "fact_id": "5132cf5f-88b0-592d-bd99-af05839259c1"
+          },
+          "manual_review_required": true,
+          "review_note": "The relevant chunk comes from a persisted VERIFIED fact; a human must still adjudicate whether it is the complete retrieval ground truth."
+        },
+        "metrics": {
+          "hit_at_k": 1.0,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "metadata_filter_correctness": 1.0,
+          "provenance_correctness": 1.0,
+          "expected_provenance_correctness": 1.0
+        },
+        "retrieved": [
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "similarity_score": 0.1380315211102569,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 1,
+              "page_start": 1,
+              "page_end": 3,
+              "page_numbers": [
+                1,
+                2,
+                3
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "mixed",
+              "token_count": 679,
+              "source_spans": [
+                {
+                  "page_number": 1,
+                  "line_start": 1,
+                  "line_end": 26
+                },
+                {
+                  "page_number": 2,
+                  "line_start": 1,
+                  "line_end": 22
+                },
+                {
+                  "page_number": 3,
+                  "line_start": 1,
+                  "line_end": 1
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0002",
+            "similarity_score": 0.07818620851601714,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0002",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 2,
+              "page_start": 3,
+              "page_end": 5,
+              "page_numbers": [
+                3,
+                4,
+                5
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "table",
+              "token_count": 769,
+              "source_spans": [
+                {
+                  "page_number": 3,
+                  "line_start": 2,
+                  "line_end": 25
+                },
+                {
+                  "page_number": 4,
+                  "line_start": 1,
+                  "line_end": 35
+                },
+                {
+                  "page_number": 5,
+                  "line_start": 1,
+                  "line_end": 54
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0003",
+            "similarity_score": 0.06809697987885624,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0003",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 3,
+              "page_start": 3,
+              "page_end": 5,
+              "page_numbers": [
+                3,
+                4,
+                5
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "table",
+              "token_count": 723,
+              "source_spans": [
+                {
+                  "page_number": 3,
+                  "line_start": 2,
+                  "line_end": 25
+                },
+                {
+                  "page_number": 4,
+                  "line_start": 1,
+                  "line_end": 35
+                },
+                {
+                  "page_number": 5,
+                  "line_start": 1,
+                  "line_end": 54
+                }
+              ]
+            }
+          },
+          {
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0004",
+            "similarity_score": -0.015340025940350388,
+            "metadata": {
+              "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0004",
+              "company": "Vinci",
+              "reporting_year": 2025,
+              "document_type": "FY financial report",
+              "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+              "chunk_index": 4,
+              "page_start": 5,
+              "page_end": 5,
+              "page_numbers": [
+                5
+              ],
+              "section_path": [
+                "Consolidated financial statements"
+              ],
+              "content_type": "narrative",
+              "token_count": 54,
+              "source_spans": [
+                {
+                  "page_number": 5,
+                  "line_start": 55,
+                  "line_end": 57
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "interpretation": {
+    "semantic_quality_claim": false,
+    "note": "Scores describe a deterministic lexical fake-embedding baseline. They do not estimate OpenAI embedding or production RAG quality."
+  }
+}

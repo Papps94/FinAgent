@@ -1,0 +1,76 @@
+{
+  "schema_version": "llamaindex-real-vector-benchmark-v1",
+  "created_at": "2026-10-14T08:09:32.535742Z",
+  "status": "blocked",
+  "blockers": [
+    "Local production Qdrant collection is unavailable or incompatible",
+    "8 benchmark query vectors are not cached"
+  ],
+  "configuration": {
+    "embedding_model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "embedding_input_version": "chunk-text-v1",
+    "distance": "Cosine",
+    "k_values": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "query_cache": "C:\\Projects\\Personal_Projects\\FinAgent\\data\\experiments\\llamaindex\\query_vectors-v1.jsonl",
+    "document_reembedding": false,
+    "paid_api_calls_made": false
+  },
+  "collection_inspection": null,
+  "qdrant_error": {
+    "type": "ResponseHandlingException",
+    "message": "Local Qdrant is unavailable or incompatible"
+  },
+  "dataset": {
+    "case_count": 8,
+    "manual_review_required_count": 8,
+    "missing_query_vectors": [
+      {
+        "case_id": "airbus-2024-revenue",
+        "question": "What was Airbus revenue for fiscal year 2024?",
+        "question_sha256": "01cdd056333e43589ecb3e2daf9f3d3d57388fea6daafd0d0a4bb9200ca5b5cc"
+      },
+      {
+        "case_id": "airbus-2024-total-assets",
+        "question": "What were Airbus total assets at the end of fiscal year 2024?",
+        "question_sha256": "524995f3208f7e88afd90843af9d2a9c95f2c2344d5a0a26ff2e1d39d92d5668"
+      },
+      {
+        "case_id": "airbus-2025-revenue",
+        "question": "What was Airbus revenue for fiscal year 2025?",
+        "question_sha256": "2ee4187120d76cc4f6dbaacd56d3f2209e496c226705f47e47bb3db8d7b35729"
+      },
+      {
+        "case_id": "airbus-2025-total-assets",
+        "question": "What were Airbus total assets at the end of fiscal year 2025?",
+        "question_sha256": "12d9e6d399afd31b15dd4aa8d9fd6fb3e181e359bae2f47536e3f02611a7f0d1"
+      },
+      {
+        "case_id": "safran-2025-revenue",
+        "question": "What was Safran revenue for fiscal year 2025?",
+        "question_sha256": "50073722867572e5179e8fce3bb88276d0647eab3f0d3cefffe593a79e117790"
+      },
+      {
+        "case_id": "safran-2025-total-assets",
+        "question": "What were Safran total assets at the end of fiscal year 2025?",
+        "question_sha256": "9d53da6499ddd8fbca0a497ed9cd36607c879c695b69f6052ebbe57ba1901e89"
+      },
+      {
+        "case_id": "vinci-2025-revenue",
+        "question": "What was VINCI revenue for fiscal year 2025?",
+        "question_sha256": "112d0e56495bf0058e9ec42e0d0778fcee19934bfce60b79807bd9f1305a3633"
+      },
+      {
+        "case_id": "vinci-2025-total-assets",
+        "question": "What were VINCI total assets at the end of fiscal year 2025?",
+        "question_sha256": "f9a0144759386530aff3d9a05da8fb64743be769e93de9b9c878b08a654ef4b1"
+      }
+    ]
+  },
+  "benchmark": null
+}

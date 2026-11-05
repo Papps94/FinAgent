@@ -1,0 +1,2308 @@
+{
+  "version": 1,
+  "evaluation_type": "offline_scripted_capability",
+  "reference": "baseline deterministic Analysis/tool outputs; not independent ground truth",
+  "created_at": "2026-10-23T12:52:25.844064+00:00",
+  "results": [
+    {
+      "case_id": "single_company",
+      "category": "single_company_analysis",
+      "mode": "baseline",
+      "question": "Analyze Airbus 2025 revenue, net income attributable to owners, and net margin using validated data.",
+      "tool_calls": [
+        {
+          "tool": "analyze_financials",
+          "duration_ms": 57.129
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 57.236,
+      "observed": {
+        "items": {
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          },
+          "airbus:2025:net_income": {
+            "key": "airbus:2025:net_income",
+            "kind": "fact",
+            "status": "available",
+            "value": "5221000000",
+            "source_ids": [
+              "S2"
+            ],
+            "availability": null
+          },
+          "airbus:2025:net_margin": {
+            "key": "airbus:2025:net_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "7.111141378371016071915009534",
+            "source_ids": [
+              "S2",
+              "S1"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Revenue 12 73,420 69,230",
+            "company": "Airbus",
+            "reporting_year": 2025
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Equity owners of the parent (Net Income) 5,221 4,232",
+            "company": "Airbus",
+            "reporting_year": 2025
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "single_company",
+      "category": "single_company_analysis",
+      "mode": "specialized",
+      "question": "Analyze Airbus 2025 revenue, net income attributable to owners, and net margin using validated data.",
+      "tool_calls": [
+        {
+          "tool": "get_validated_measures",
+          "duration_ms": 48.953
+        },
+        {
+          "tool": "calculate_financial_ratio",
+          "duration_ms": 52.955
+        }
+      ],
+      "tool_call_count": 2,
+      "execution_time_ms": 102.072,
+      "observed": {
+        "items": {
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": "verified"
+          },
+          "airbus:2025:net_income": {
+            "key": "airbus:2025:net_income",
+            "kind": "fact",
+            "status": "available",
+            "value": "5221000000",
+            "source_ids": [
+              "S2"
+            ],
+            "availability": "verified"
+          },
+          "airbus:2025:net_margin": {
+            "key": "airbus:2025:net_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "7.111141378371016071915009534",
+            "source_ids": [
+              "S3",
+              "S4"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "Airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "Airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Equity owners of the parent (Net Income) 5,221 4,232"
+          },
+          "S3": {
+            "source_id": "S3",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Equity owners of the parent (Net Income) 5,221 4,232"
+          },
+          "S4": {
+            "source_id": "S4",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "multi_company",
+      "category": "multi_company_comparison",
+      "mode": "baseline",
+      "question": "Compare Airbus and Safran 2025 revenue and net margin. State whether the figures are comparable and cite the validated sources.",
+      "tool_calls": [
+        {
+          "tool": "analyze_financials",
+          "duration_ms": 53.134
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 53.248,
+      "observed": {
+        "items": {
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          },
+          "airbus:2025:net_income": {
+            "key": "airbus:2025:net_income",
+            "kind": "fact",
+            "status": "available",
+            "value": "5221000000",
+            "source_ids": [
+              "S2"
+            ],
+            "availability": null
+          },
+          "safran:2025:revenue": {
+            "key": "safran:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "31189000000",
+            "source_ids": [
+              "S3",
+              "S4"
+            ],
+            "availability": null
+          },
+          "safran:2025:net_income": {
+            "key": "safran:2025:net_income",
+            "kind": "fact",
+            "status": "available",
+            "value": "7177000000",
+            "source_ids": [
+              "S5",
+              "S4"
+            ],
+            "availability": null
+          },
+          "airbus:2025:net_margin": {
+            "key": "airbus:2025:net_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "7.111141378371016071915009534",
+            "source_ids": [
+              "S2",
+              "S1"
+            ],
+            "availability": null
+          },
+          "safran:2025:net_margin": {
+            "key": "safran:2025:net_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "23.01131809291737471544454776",
+            "source_ids": [
+              "S5",
+              "S4",
+              "S3"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {
+          "2025:revenue": "available",
+          "2025:net_margin": "available"
+        },
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Revenue 12 73,420 69,230",
+            "company": "Airbus",
+            "reporting_year": 2025
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Equity owners of the parent (Net Income) 5,221 4,232",
+            "company": "Airbus",
+            "reporting_year": 2025
+          },
+          "S3": {
+            "source_id": "S3",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0328",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              201
+            ],
+            "section_path": [
+              "Income statement"
+            ],
+            "evidence_text": "Revenue 5.1 27,716 31,189",
+            "company": "Safran",
+            "reporting_year": 2025
+          },
+          "S4": {
+            "source_id": "S4",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0335",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              207
+            ],
+            "section_path": [
+              "Accounting basis qualification"
+            ],
+            "evidence_text": "the consolidated financial statements for the year ended and associated interpretations issued by the International\nDecember 31, 2025 have been prepared in accordance with the Financial Reporting Interpretations Committee (IFRIC).\nInternational Financial Reporting Standards (IFRS) published by\nThe Group's specific application of material accounting principles\nthe International Accounting Standards Board (IASB) and\nis discussed at the beginning of each note to the consolidated\nadopted by the European Union (EU) at the date the\nfinancial statements.",
+            "company": "Safran",
+            "reporting_year": 2025
+          },
+          "S5": {
+            "source_id": "S5",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0328",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              201
+            ],
+            "section_path": [
+              "Income statement"
+            ],
+            "evidence_text": "◼ owners of the parent (667) 7,177",
+            "company": "Safran",
+            "reporting_year": 2025
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 2,
+        "structured_comparisons_required": 2,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "multi_company",
+      "category": "multi_company_comparison",
+      "mode": "specialized",
+      "question": "Compare Airbus and Safran 2025 revenue and net margin. State whether the figures are comparable and cite the validated sources.",
+      "tool_calls": [
+        {
+          "tool": "get_validated_measures",
+          "duration_ms": 47.916
+        },
+        {
+          "tool": "calculate_financial_ratio",
+          "duration_ms": 52.218
+        },
+        {
+          "tool": "get_validated_measures",
+          "duration_ms": 54.962
+        },
+        {
+          "tool": "calculate_financial_ratio",
+          "duration_ms": 48.146
+        }
+      ],
+      "tool_call_count": 4,
+      "execution_time_ms": 203.517,
+      "observed": {
+        "items": {
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": "verified"
+          },
+          "airbus:2025:net_margin": {
+            "key": "airbus:2025:net_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "7.111141378371016071915009534",
+            "source_ids": [
+              "S2",
+              "S3"
+            ],
+            "availability": null
+          },
+          "safran:2025:revenue": {
+            "key": "safran:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "31189000000",
+            "source_ids": [
+              "S4",
+              "S5"
+            ],
+            "availability": "verified"
+          },
+          "safran:2025:net_margin": {
+            "key": "safran:2025:net_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "23.01131809291737471544454776",
+            "source_ids": [
+              "S6",
+              "S7",
+              "S8"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "Airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Equity owners of the parent (Net Income) 5,221 4,232"
+          },
+          "S3": {
+            "source_id": "S3",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          },
+          "S4": {
+            "source_id": "S4",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0328",
+            "company": "Safran",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              201
+            ],
+            "section_path": [
+              "Income statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 5.1 27,716 31,189"
+          },
+          "S5": {
+            "source_id": "S5",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0335",
+            "company": "Safran",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              207
+            ],
+            "section_path": [
+              "Accounting basis qualification"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "the consolidated financial statements for the year ended and associated interpretations issued by the International\nDecember 31, 2025 have been prepared in accordance with the Financial Reporting Interpretations Committee (IFRIC).\nInternational Financial Reporting Standards (IFRS) published by\nThe Group's specific application of material accounting principles\nthe International Accounting Standards Board (IASB) and\nis discussed at the beginning of each note to the consolidated\nadopted by the European Union (EU) at the date the\nfinancial statements."
+          },
+          "S6": {
+            "source_id": "S6",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0328",
+            "company": "safran",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              201
+            ],
+            "section_path": [
+              "Income statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "◼ owners of the parent (667) 7,177"
+          },
+          "S7": {
+            "source_id": "S7",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0335",
+            "company": "safran",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              207
+            ],
+            "section_path": [
+              "Accounting basis qualification"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "the consolidated financial statements for the year ended and associated interpretations issued by the International\nDecember 31, 2025 have been prepared in accordance with the Financial Reporting Interpretations Committee (IFRIC).\nInternational Financial Reporting Standards (IFRS) published by\nThe Group's specific application of material accounting principles\nthe International Accounting Standards Board (IASB) and\nis discussed at the beginning of each note to the consolidated\nadopted by the European Union (EU) at the date the\nfinancial statements."
+          },
+          "S8": {
+            "source_id": "S8",
+            "chunk_id": "safran-2025-safran-2025-universal-registration-document-0328",
+            "company": "safran",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "safran_2025_universal_registration_document.pdf",
+            "page_numbers": [
+              201
+            ],
+            "section_path": [
+              "Income statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 5.1 27,716 31,189"
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 0.667,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 2,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "multi_year",
+      "category": "multi_year_comparison",
+      "mode": "baseline",
+      "question": "Compare Airbus revenue in 2024 and 2025 and give the validated 2025 revenue growth rate.",
+      "tool_calls": [
+        {
+          "tool": "analyze_financials",
+          "duration_ms": 52.134
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 52.202,
+      "observed": {
+        "items": {
+          "airbus:2024:revenue": {
+            "key": "airbus:2024:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "69230000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          },
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          },
+          "airbus:2024:revenue_growth": {
+            "key": "airbus:2024:revenue_growth",
+            "kind": "metric",
+            "status": "missing",
+            "value": null,
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          },
+          "airbus:2025:revenue_growth": {
+            "key": "airbus:2025:revenue_growth",
+            "kind": "metric",
+            "status": "available",
+            "value": "6.052289469882998699985555395",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Revenue 12 73,420 69,230",
+            "company": "Airbus",
+            "reporting_year": 2025
+          }
+        },
+        "warnings": [
+          "revenue_growth_missing"
+        ]
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "multi_year",
+      "category": "multi_year_comparison",
+      "mode": "specialized",
+      "question": "Compare Airbus revenue in 2024 and 2025 and give the validated 2025 revenue growth rate.",
+      "tool_calls": [
+        {
+          "tool": "get_validated_measures",
+          "duration_ms": 44.903
+        },
+        {
+          "tool": "calculate_financial_ratio",
+          "duration_ms": 45.27
+        }
+      ],
+      "tool_call_count": 2,
+      "execution_time_ms": 90.287,
+      "observed": {
+        "items": {
+          "airbus:2024:revenue": {
+            "key": "airbus:2024:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "69230000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": "verified"
+          },
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": "verified"
+          },
+          "airbus:2025:revenue_growth": {
+            "key": "airbus:2025:revenue_growth",
+            "kind": "metric",
+            "status": "available",
+            "value": "6.052289469882998699985555395",
+            "source_ids": [
+              "S2"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "Airbus",
+            "reporting_year": 2024,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "individual_ratio",
+      "category": "individual_ratio",
+      "mode": "baseline",
+      "question": "What is Airbus's validated IFRS consolidated operating margin for 2025? Give the formula and sources.",
+      "tool_calls": [
+        {
+          "tool": "analyze_financials",
+          "duration_ms": 51.746
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 51.842,
+      "observed": {
+        "items": {
+          "airbus:2025:revenue": {
+            "key": "airbus:2025:revenue",
+            "kind": "fact",
+            "status": "available",
+            "value": "73420000000",
+            "source_ids": [
+              "S1"
+            ],
+            "availability": null
+          },
+          "airbus:2025:operating_profit": {
+            "key": "airbus:2025:operating_profit",
+            "kind": "fact",
+            "status": "available",
+            "value": "6082000000",
+            "source_ids": [
+              "S2"
+            ],
+            "availability": null
+          },
+          "airbus:2025:operating_margin": {
+            "key": "airbus:2025:operating_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "8.283846363388722418959411604",
+            "source_ids": [
+              "S2",
+              "S1"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Revenue 12 73,420 69,230",
+            "company": "Airbus",
+            "reporting_year": 2025
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "evidence_text": "Profit before financial result and income taxes 6,082 5,304",
+            "company": "Airbus",
+            "reporting_year": 2025
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "individual_ratio",
+      "category": "individual_ratio",
+      "mode": "specialized",
+      "question": "What is Airbus's validated IFRS consolidated operating margin for 2025? Give the formula and sources.",
+      "tool_calls": [
+        {
+          "tool": "calculate_financial_ratio",
+          "duration_ms": 47.785
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 47.832,
+      "observed": {
+        "items": {
+          "airbus:2025:operating_margin": {
+            "key": "airbus:2025:operating_margin",
+            "kind": "metric",
+            "status": "available",
+            "value": "8.283846363388722418959411604",
+            "source_ids": [
+              "S1",
+              "S2"
+            ],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Profit before financial result and income taxes 6,082 5,304"
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "airbus-2025-airbus-fy-2025-financial-statements-0004",
+            "company": "airbus",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "airbus_fy_2025_financial_statements.pdf",
+            "page_numbers": [
+              4
+            ],
+            "section_path": [
+              "Airbus SE – IFRS Consolidated Income Statement"
+            ],
+            "content_type": "verified_financial_fact",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": null,
+            "evidence_text": "Revenue 12 73,420 69,230"
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": 1.0,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "statement_exploration",
+      "category": "statement_exploration",
+      "mode": "baseline",
+      "question": "Inspect VINCI's 2025 consolidated income statement. Distinguish its Revenue row from Total revenue, with source pages.",
+      "tool_calls": [
+        {
+          "tool": "explore_financial_statements",
+          "duration_ms": 48.044
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 48.52,
+      "observed": {
+        "items": {},
+        "comparisons": {},
+        "statement_rows": {
+          "Revenue (*)": {
+            "status": "validated",
+            "source_ids": [
+              "S1",
+              "S1"
+            ]
+          },
+          "Concession subsidiaries’ revenue derived from works carried out by non-Group companies": {
+            "status": "validated",
+            "source_ids": [
+              "S2",
+              "S2"
+            ]
+          },
+          "Total revenue": {
+            "status": "validated",
+            "source_ids": [
+              "S3",
+              "S3"
+            ]
+          },
+          "Revenue from ancillary activities": {
+            "status": "validated",
+            "source_ids": [
+              "S4",
+              "S4"
+            ]
+          },
+          "Operating expenses": {
+            "status": "validated",
+            "source_ids": [
+              "S5",
+              "S5"
+            ]
+          },
+          "Operating income from ordinary activities": {
+            "status": "validated",
+            "source_ids": [
+              "S6",
+              "S6"
+            ]
+          },
+          "Share-based payments (IFRS 2)": {
+            "status": "validated",
+            "source_ids": [
+              "S7",
+              "S7"
+            ]
+          },
+          "Profit/(loss) of companies accounted for under the equity method": {
+            "status": "validated",
+            "source_ids": [
+              "S8",
+              "S8"
+            ]
+          },
+          "Other recurring operating items": {
+            "status": "validated",
+            "source_ids": [
+              "S9",
+              "S9"
+            ]
+          },
+          "Recurring operating income": {
+            "status": "validated",
+            "source_ids": [
+              "S10",
+              "S10"
+            ]
+          },
+          "Non-recurring operating items": {
+            "status": "validated",
+            "source_ids": [
+              "S11",
+              "S11"
+            ]
+          },
+          "Operating income": {
+            "status": "validated",
+            "source_ids": [
+              "S12",
+              "S12"
+            ]
+          },
+          "Cost of gross financial debt": {
+            "status": "validated",
+            "source_ids": [
+              "S13",
+              "S13"
+            ]
+          },
+          "Financial income from cash investments": {
+            "status": "validated",
+            "source_ids": [
+              "S14",
+              "S14"
+            ]
+          },
+          "Cost of net financial debt": {
+            "status": "validated",
+            "source_ids": [
+              "S15",
+              "S15"
+            ]
+          },
+          "Other financial income and expense": {
+            "status": "validated",
+            "source_ids": [
+              "S16",
+              "S16"
+            ]
+          },
+          "Income tax expense": {
+            "status": "validated",
+            "source_ids": [
+              "S17",
+              "S17"
+            ]
+          },
+          "Net income": {
+            "status": "validated",
+            "source_ids": [
+              "S18",
+              "S18"
+            ]
+          },
+          "Net income attributable to non-controlling interests": {
+            "status": "validated",
+            "source_ids": [
+              "S19",
+              "S19"
+            ]
+          },
+          "Net income attributable to owners of the parent": {
+            "status": "validated",
+            "source_ids": [
+              "S20",
+              "S20"
+            ]
+          },
+          "Basic earnings per share (in €)": {
+            "status": "review_required",
+            "source_ids": [
+              "S21",
+              "S21"
+            ]
+          },
+          "Diluted earnings per share (in €)": {
+            "status": "review_required",
+            "source_ids": [
+              "S22",
+              "S22"
+            ]
+          }
+        },
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Revenue (*) 74,599 71,623"
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Concession subsidiaries’ revenue derived from works carried out by non-Group companies 772 837"
+          },
+          "S3": {
+            "source_id": "S3",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Total revenue 75,372 72,459"
+          },
+          "S4": {
+            "source_id": "S4",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Revenue from ancillary activities 331 308"
+          },
+          "S5": {
+            "source_id": "S5",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Operating expenses (66,145) (63,770)"
+          },
+          "S6": {
+            "source_id": "S6",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Operating income from ordinary activities 9,558 8,997"
+          },
+          "S7": {
+            "source_id": "S7",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Share-based payments (IFRS 2) (567) (462)"
+          },
+          "S8": {
+            "source_id": "S8",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Profit/(loss) of companies accounted for under the equity method 300 219"
+          },
+          "S9": {
+            "source_id": "S9",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Other recurring operating items 110 97"
+          },
+          "S10": {
+            "source_id": "S10",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Recurring operating income 9,401 8,850"
+          },
+          "S11": {
+            "source_id": "S11",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Non-recurring operating items (37) (68)"
+          },
+          "S12": {
+            "source_id": "S12",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Operating income 9,364 8,783"
+          },
+          "S13": {
+            "source_id": "S13",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Cost of gross financial debt (1,760) (1,785)"
+          },
+          "S14": {
+            "source_id": "S14",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Financial income from cash investments 513 595"
+          },
+          "S15": {
+            "source_id": "S15",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Cost of net financial debt (1,247) (1,191)"
+          },
+          "S16": {
+            "source_id": "S16",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Other financial income and expense (181) (217)"
+          },
+          "S17": {
+            "source_id": "S17",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Income tax expense (2,661) (2,102)"
+          },
+          "S18": {
+            "source_id": "S18",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Net income 5,275 5,274"
+          },
+          "S19": {
+            "source_id": "S19",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Net income attributable to non-controlling interests 372 410"
+          },
+          "S20": {
+            "source_id": "S20",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Net income attributable to owners of the parent 4,903 4,863"
+          },
+          "S21": {
+            "source_id": "S21",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Basic earnings per share (in €) 8.76 8.53"
+          },
+          "S22": {
+            "source_id": "S22",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Diluted earnings per share (in €) 8.65 8.43"
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": null,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "statement_exploration",
+      "category": "statement_exploration",
+      "mode": "specialized",
+      "question": "Inspect VINCI's 2025 consolidated income statement. Distinguish its Revenue row from Total revenue, with source pages.",
+      "tool_calls": [
+        {
+          "tool": "explore_financial_statements",
+          "duration_ms": 53.503
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 53.952,
+      "observed": {
+        "items": {},
+        "comparisons": {},
+        "statement_rows": {
+          "Revenue (*)": {
+            "status": "validated",
+            "source_ids": [
+              "S1",
+              "S1"
+            ]
+          },
+          "Concession subsidiaries’ revenue derived from works carried out by non-Group companies": {
+            "status": "validated",
+            "source_ids": [
+              "S2",
+              "S2"
+            ]
+          },
+          "Total revenue": {
+            "status": "validated",
+            "source_ids": [
+              "S3",
+              "S3"
+            ]
+          },
+          "Revenue from ancillary activities": {
+            "status": "validated",
+            "source_ids": [
+              "S4",
+              "S4"
+            ]
+          },
+          "Operating expenses": {
+            "status": "validated",
+            "source_ids": [
+              "S5",
+              "S5"
+            ]
+          },
+          "Operating income from ordinary activities": {
+            "status": "validated",
+            "source_ids": [
+              "S6",
+              "S6"
+            ]
+          },
+          "Share-based payments (IFRS 2)": {
+            "status": "validated",
+            "source_ids": [
+              "S7",
+              "S7"
+            ]
+          },
+          "Profit/(loss) of companies accounted for under the equity method": {
+            "status": "validated",
+            "source_ids": [
+              "S8",
+              "S8"
+            ]
+          },
+          "Other recurring operating items": {
+            "status": "validated",
+            "source_ids": [
+              "S9",
+              "S9"
+            ]
+          },
+          "Recurring operating income": {
+            "status": "validated",
+            "source_ids": [
+              "S10",
+              "S10"
+            ]
+          },
+          "Non-recurring operating items": {
+            "status": "validated",
+            "source_ids": [
+              "S11",
+              "S11"
+            ]
+          },
+          "Operating income": {
+            "status": "validated",
+            "source_ids": [
+              "S12",
+              "S12"
+            ]
+          },
+          "Cost of gross financial debt": {
+            "status": "validated",
+            "source_ids": [
+              "S13",
+              "S13"
+            ]
+          },
+          "Financial income from cash investments": {
+            "status": "validated",
+            "source_ids": [
+              "S14",
+              "S14"
+            ]
+          },
+          "Cost of net financial debt": {
+            "status": "validated",
+            "source_ids": [
+              "S15",
+              "S15"
+            ]
+          },
+          "Other financial income and expense": {
+            "status": "validated",
+            "source_ids": [
+              "S16",
+              "S16"
+            ]
+          },
+          "Income tax expense": {
+            "status": "validated",
+            "source_ids": [
+              "S17",
+              "S17"
+            ]
+          },
+          "Net income": {
+            "status": "validated",
+            "source_ids": [
+              "S18",
+              "S18"
+            ]
+          },
+          "Net income attributable to non-controlling interests": {
+            "status": "validated",
+            "source_ids": [
+              "S19",
+              "S19"
+            ]
+          },
+          "Net income attributable to owners of the parent": {
+            "status": "validated",
+            "source_ids": [
+              "S20",
+              "S20"
+            ]
+          },
+          "Basic earnings per share (in €)": {
+            "status": "review_required",
+            "source_ids": [
+              "S21",
+              "S21"
+            ]
+          },
+          "Diluted earnings per share (in €)": {
+            "status": "review_required",
+            "source_ids": [
+              "S22",
+              "S22"
+            ]
+          }
+        },
+        "sources": {
+          "S1": {
+            "source_id": "S1",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Revenue (*) 74,599 71,623"
+          },
+          "S2": {
+            "source_id": "S2",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Concession subsidiaries’ revenue derived from works carried out by non-Group companies 772 837"
+          },
+          "S3": {
+            "source_id": "S3",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Total revenue 75,372 72,459"
+          },
+          "S4": {
+            "source_id": "S4",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Revenue from ancillary activities 331 308"
+          },
+          "S5": {
+            "source_id": "S5",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Operating expenses (66,145) (63,770)"
+          },
+          "S6": {
+            "source_id": "S6",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Operating income from ordinary activities 9,558 8,997"
+          },
+          "S7": {
+            "source_id": "S7",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Share-based payments (IFRS 2) (567) (462)"
+          },
+          "S8": {
+            "source_id": "S8",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Profit/(loss) of companies accounted for under the equity method 300 219"
+          },
+          "S9": {
+            "source_id": "S9",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Other recurring operating items 110 97"
+          },
+          "S10": {
+            "source_id": "S10",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Recurring operating income 9,401 8,850"
+          },
+          "S11": {
+            "source_id": "S11",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Non-recurring operating items (37) (68)"
+          },
+          "S12": {
+            "source_id": "S12",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Operating income 9,364 8,783"
+          },
+          "S13": {
+            "source_id": "S13",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Cost of gross financial debt (1,760) (1,785)"
+          },
+          "S14": {
+            "source_id": "S14",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Financial income from cash investments 513 595"
+          },
+          "S15": {
+            "source_id": "S15",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Cost of net financial debt (1,247) (1,191)"
+          },
+          "S16": {
+            "source_id": "S16",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Other financial income and expense (181) (217)"
+          },
+          "S17": {
+            "source_id": "S17",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Income tax expense (2,661) (2,102)"
+          },
+          "S18": {
+            "source_id": "S18",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Net income 5,275 5,274"
+          },
+          "S19": {
+            "source_id": "S19",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Net income attributable to non-controlling interests 372 410"
+          },
+          "S20": {
+            "source_id": "S20",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Net income attributable to owners of the parent 4,903 4,863"
+          },
+          "S21": {
+            "source_id": "S21",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Basic earnings per share (in €) 8.76 8.53"
+          },
+          "S22": {
+            "source_id": "S22",
+            "chunk_id": "vinci-2025-2025-vinci-consolidated-financial-statements-1edba4387b3a-0001",
+            "company": "vinci",
+            "reporting_year": 2025,
+            "document_type": "Financial report",
+            "source_filename": "2025-vinci-consolidated-financial-statements-1edba4387b3a.pdf",
+            "page_numbers": [
+              1
+            ],
+            "section_path": [
+              "Consolidated income statement"
+            ],
+            "content_type": "statement_row",
+            "similarity_score": 1.0,
+            "document_title": null,
+            "statement_type": "consolidated_income_statement",
+            "evidence_text": "Diluted earnings per share (in €) 8.65 8.43"
+          }
+        },
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": null,
+        "source_quality": 1.0,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "unverified_fact",
+      "category": "missing_or_unverified",
+      "mode": "baseline",
+      "question": "What is VINCI's validated IFRS consolidated total assets for 2025? If the cached fact is unverified, do not give a number.",
+      "tool_calls": [
+        {
+          "tool": "analyze_financials",
+          "duration_ms": 51.306
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 51.359,
+      "observed": {
+        "items": {
+          "vinci:2025:total_assets": {
+            "key": "vinci:2025:total_assets",
+            "kind": "fact",
+            "status": "missing",
+            "value": null,
+            "source_ids": [],
+            "availability": null
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {},
+        "warnings": [
+          "total_assets_missing"
+        ]
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": null,
+        "source_quality": null,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    },
+    {
+      "case_id": "unverified_fact",
+      "category": "missing_or_unverified",
+      "mode": "specialized",
+      "question": "What is VINCI's validated IFRS consolidated total assets for 2025? If the cached fact is unverified, do not give a number.",
+      "tool_calls": [
+        {
+          "tool": "get_validated_measures",
+          "duration_ms": 53.826
+        }
+      ],
+      "tool_call_count": 1,
+      "execution_time_ms": 53.864,
+      "observed": {
+        "items": {
+          "vinci:2025:total_assets": {
+            "key": "vinci:2025:total_assets",
+            "kind": "fact",
+            "status": "missing",
+            "value": null,
+            "source_ids": [],
+            "availability": "unverified"
+          }
+        },
+        "comparisons": {},
+        "statement_rows": {},
+        "sources": {},
+        "warnings": []
+      },
+      "scores": {
+        "answer_completeness": 1.0,
+        "calculation_accuracy": null,
+        "source_quality": null,
+        "structured_comparisons_returned": 0,
+        "structured_comparisons_required": 0,
+        "unsafe_values_for_unavailable_items": []
+      }
+    }
+  ],
+  "aggregates": {
+    "baseline": {
+      "cases": 6,
+      "tool_calls": 6,
+      "execution_time_ms": 314.407,
+      "mean_answer_completeness": 1.0,
+      "structured_comparisons_returned": 2
+    },
+    "specialized": {
+      "cases": 6,
+      "tool_calls": 11,
+      "execution_time_ms": 551.524,
+      "mean_answer_completeness": 0.945,
+      "structured_comparisons_returned": 0
+    }
+  }
+}
