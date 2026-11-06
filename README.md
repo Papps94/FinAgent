@@ -10,17 +10,45 @@ FinAgent is a full-stack financial intelligence application that combines docume
 
 ## Product preview
 
-### Financial dashboard
-![FinAgent dashboard on desktop](artifacts/signal-ledger-live/final-desktop-overview.jpg)
+These captures use existing Airbus and Safran report data. Indexed reports,
+validated figures, and unavailable measures remain clearly distinguished.
+
+### Research workspace
+
+The Overview shows document and financial-data coverage at a glance, with direct
+paths into the next research step.
+
+![FinAgent Overview showing report and validated-data coverage](artifacts/portfolio/overview.jpg)
 
 ### Financial analysis
-![FinAgent financial analysis](artifacts/signal-ledger-live/final-desktop-analysis.jpg)
 
-### AI assistant
-![FinAgent AI assistant](artifacts/signal-ledger-live/assistant.jpg)
+Validated observations drive interactive trends and cross-company comparisons;
+the underlying figures retain their source references.
 
-### Mobile experience
-![FinAgent mobile documents view](artifacts/signal-ledger-live/final-mobile-documents.jpg)
+![Financial Analysis revenue trends and Airbus–Safran comparison](artifacts/portfolio/analysis-charts.jpg)
+
+### Source-grounded AI research
+
+The Assistant investigates report-specific questions and links financial claims
+to their cited evidence.
+
+![AI Assistant explaining Safran's earnings reversal with source citations](artifacts/portfolio/ai-assistant.jpg)
+
+### Downloadable research reports
+
+An Airbus–Safran sample pairs the editorial cover with an interior page showing
+a sourced financial bridge. Select either page to inspect it at full resolution.
+
+<table>
+  <tr>
+    <td width="44%" align="center"><strong>Report cover</strong></td>
+    <td width="56%" align="center"><strong>Analysis and visualization</strong></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="artifacts/portfolio/sample-report-cover.png"><img src="artifacts/portfolio/sample-report-cover.png" alt="Airbus and Safran financial research report cover" width="440"></a></td>
+    <td valign="top"><a href="artifacts/portfolio/sample-report-analysis.png"><img src="artifacts/portfolio/sample-report-analysis.png" alt="Report page with Safran net-income bridge and cited analysis" width="560"></a></td>
+  </tr>
+</table>
 
 ## What FinAgent does
 
